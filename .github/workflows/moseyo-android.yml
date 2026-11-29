@@ -105,7 +105,18 @@ jobs:
           echo "code=${code}" >> "${GITHUB_OUTPUT}"
 
       - name: Build full release APKs
-        run: ./gradlew :androidApp:assembleFullRelease -Pnuvio.app.versionName="${{ steps.version.outputs.name }}" --stacktrace
+        # gradle.properties sets org.gradle.jvmargs=-Xmx12288M and kotlin.daemon.jvmargs=-Xmx8192M,
+        # sized for Sattar's own PC. On the shared GitHub runner that's 20GB+ of requested heap
+        # competing for far less real RAM, so the build doesn't error - it just goes quiet for
+        # several minutes while the OS thrashes/kills a worker, then fails with no useful log.
+        # Override both to CI-safe sizes here only, so local builds on his machine are untouched.
+        run: >
+          ./gradlew :androidApp:assembleFullRelease
+          -Pnuvio.app.versionName="${{ steps.version.outputs.name }}"
+          -Dorg.gradle.jvmargs="-Xmx5120m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          -Pkotlin.daemon.jvmargs="-Xmx3072m"
+          -Porg.gradle.workers.max=2
+          --stacktrace
 
       - name: Name the APKs
         run: |
