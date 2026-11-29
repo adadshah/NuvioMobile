@@ -81,6 +81,19 @@ jobs:
           sed -i -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE|NUVIO_RELEASE_STORE_PASSWORD|NUVIO_RELEASE_KEY_ALIAS|NUVIO_RELEASE_KEY_PASSWORD|NUVIO_SUPABASE_URL|NUVIO_SUPABASE_ANON_KEY|NUVIO_SUPABASE_FALLBACK_URL)[[:space:]]*=/d' local.properties
           keystore_path="${RUNNER_TEMP}/moseyo-release.jks"
           printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${keystore_path}"
+          # Sanity-check the decoded keystore before a 2-minute Gradle build tries to use it.
+          # Twice now the secret got corrupted somewhere between the file and the paste into
+          # GitHub (mobile clipboards/keyboards mangling a 3640-char single-line string are the
+          # leading suspect), and Gradle's own error for that is a cryptic
+          # "KeytoolException: ... EOFException" buried in a huge stack trace. Fail here instead,
+          # with a message that says plainly what's wrong.
+          actual_sha256="$(sha256sum "${keystore_path}" | cut -d' ' -f1)"
+          expected_sha256="8f49216f57be76fb714e5202655a8816dc7bddd0a72b72d8a4c73aa267aefada"
+          actual_size="$(wc -c < "${keystore_path}")"
+          if [[ "${actual_sha256}" != "${expected_sha256}" ]]; then
+            echo "::error::MOSEYO_ANDROID_KEYSTORE_BASE64 decoded to the wrong file (sha256 ${actual_sha256}, ${actual_size} bytes; expected ${expected_sha256}, 2728 bytes). The pasted secret is incomplete or corrupted - re-copy the ENTIRE contents of moseyo-android.keystore.base64 and replace the secret. Pasting from a desktop browser is more reliable than mobile for a string this long." >&2
+            exit 1
+          fi
           {
             echo ""
             echo "NUVIO_SUPABASE_URL=https://moseyo-backend.kidsafe.workers.dev"
