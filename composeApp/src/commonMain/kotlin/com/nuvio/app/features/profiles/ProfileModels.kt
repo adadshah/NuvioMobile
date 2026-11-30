@@ -73,9 +73,9 @@ fun parseHexColor(hex: String): Color {
         when (cleaned.length) {
             6 -> Color(("FF$cleaned").toLong(16))
             8 -> Color(cleaned.toLong(16))
-            else -> Color(0xFF1E88E5)
+            else -> Color(0xFFF5A623)
         }
-    }.getOrDefault(Color(0xFF1E88E5))
+    }.getOrDefault(Color(0xFFF5A623))
 }
 
 val PROFILE_COLORS = listOf(
