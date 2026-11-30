@@ -17,6 +17,7 @@ import com.nuvio.app.features.collection.findCollectionCatalog
 import com.nuvio.app.features.servers.ServerCatalog
 import com.nuvio.app.features.trakt.TraktPublicListSourceResolver
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
+import com.nuvio.app.features.youtube.YoutubeContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -215,8 +216,12 @@ object HomeRepository {
                     ?: return@mapNotNull null
                 if (section.items.isEmpty()) return@mapNotNull null
                 val customTitle = preference?.customTitle.orEmpty()
+                // YouTube rows are always type "series" for the player/episode machinery, but
+                // they aren't shows - "Recommended - Series" reads as a mistake, not a label.
+                // Suppress the type suffix for them regardless of the "show catalog type" setting.
+                val showType = snapshot.showCatalogType && !YoutubeContent.isYoutubeSection(section)
                 section.copy(
-                    title = customTitle.ifBlank { definition.titleFor(snapshot.showCatalogType) },
+                    title = customTitle.ifBlank { definition.titleFor(showType) },
                 )
             }
 
