@@ -32,6 +32,8 @@ jobs:
       NUVIO_GRADLE_JVMARGS: -Xmx4608M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M
       NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx4608M
       RELEASE_PROPERTIES_BASE64: ${{ secrets.NUVIO_LOCAL_PROPERTIES_BASE64 }}
+      TRAKT_KEY: ${{ secrets.MOSEYO_TRAKT_CLIENT_ID }}
+      SIMKL_KEY: ${{ secrets.MOSEYO_SIMKL_CLIENT_ID }}
 
     steps:
       - name: Check out source
@@ -80,6 +82,14 @@ jobs:
             echo "NUVIO_SUPABASE_ANON_KEY=sb_publishable_jiyuD2hOQV9wUIv22753ew_v9yvN9Cb"
             echo "NUVIO_SUPABASE_FALLBACK_URL="
           } >> local.properties
+          if [[ -n "${TRAKT_KEY}" ]]; then
+            sed -i '' -E '/^[[:space:]]*TRAKT_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "TRAKT_CLIENT_ID=${TRAKT_KEY}" >> local.properties
+          fi
+          if [[ -n "${SIMKL_KEY}" ]]; then
+            sed -i '' -E '/^[[:space:]]*SIMKL_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "SIMKL_CLIENT_ID=${SIMKL_KEY}" >> local.properties
+          fi
 
       - name: Prepare iOS dependencies
         run: ./scripts/prepare-ios-dependencies.sh

@@ -13,6 +13,11 @@ name: Moseyo Android (phone) build
 # Optional:
 #   MOSEYO_TMDB_API_KEY              built-in TMDB key (enrichment works without
 #                                    typing a key in Settings)
+#   MOSEYO_TRAKT_CLIENT_ID           Trakt app client ID (trakt.tv/oauth/applications,
+#                                    redirect URI nuvio://auth/trakt) for tracking login
+#   MOSEYO_SIMKL_CLIENT_ID           Simkl app client ID (simkl.com/settings/developer,
+#                                    "Mobile, desktop & browser apps" type, redirect URI
+#                                    nuvio://auth/simkl) for tracking login
 # The same keystore must sign every build, or Android refuses the update.
 
 on:
@@ -44,6 +49,8 @@ jobs:
       KEY_ALIAS: ${{ secrets.MOSEYO_ANDROID_KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.MOSEYO_ANDROID_KEY_PASSWORD }}
       TMDB_KEY: ${{ secrets.MOSEYO_TMDB_API_KEY }}
+      TRAKT_KEY: ${{ secrets.MOSEYO_TRAKT_CLIENT_ID }}
+      SIMKL_KEY: ${{ secrets.MOSEYO_SIMKL_CLIENT_ID }}
 
     steps:
       - name: Check out source
@@ -107,6 +114,14 @@ jobs:
           if [[ -n "${TMDB_KEY}" ]]; then
             sed -i -E '/^[[:space:]]*TMDB_API_KEY[[:space:]]*=/d' local.properties
             echo "TMDB_API_KEY=${TMDB_KEY}" >> local.properties
+          fi
+          if [[ -n "${TRAKT_KEY}" ]]; then
+            sed -i -E '/^[[:space:]]*TRAKT_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "TRAKT_CLIENT_ID=${TRAKT_KEY}" >> local.properties
+          fi
+          if [[ -n "${SIMKL_KEY}" ]]; then
+            sed -i -E '/^[[:space:]]*SIMKL_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "SIMKL_CLIENT_ID=${SIMKL_KEY}" >> local.properties
           fi
 
       - name: Read version
