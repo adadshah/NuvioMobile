@@ -18,6 +18,8 @@ name: Moseyo Android (phone) build
 #   MOSEYO_SIMKL_CLIENT_ID           Simkl app client ID (simkl.com/settings/developer,
 #                                    "Mobile, desktop & browser apps" type, redirect URI
 #                                    nuvio://auth/simkl) for tracking login
+#   MOSEYO_MDBLIST_CLIENT_ID         MDBList app client ID (mdblist.com/developer/apps,
+#                                    Device Code App type) for tracking login
 # The same keystore must sign every build, or Android refuses the update.
 
 on:
@@ -51,6 +53,7 @@ jobs:
       TMDB_KEY: ${{ secrets.MOSEYO_TMDB_API_KEY }}
       TRAKT_KEY: ${{ secrets.MOSEYO_TRAKT_CLIENT_ID }}
       SIMKL_KEY: ${{ secrets.MOSEYO_SIMKL_CLIENT_ID }}
+      MDBLIST_KEY: ${{ secrets.MOSEYO_MDBLIST_CLIENT_ID }}
 
     steps:
       - name: Check out source
@@ -122,6 +125,10 @@ jobs:
           if [[ -n "${SIMKL_KEY}" ]]; then
             sed -i -E '/^[[:space:]]*SIMKL_CLIENT_ID[[:space:]]*=/d' local.properties
             echo "SIMKL_CLIENT_ID=${SIMKL_KEY}" >> local.properties
+          fi
+          if [[ -n "${MDBLIST_KEY}" ]]; then
+            sed -i -E '/^[[:space:]]*MDBLIST_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "MDBLIST_CLIENT_ID=${MDBLIST_KEY}" >> local.properties
           fi
 
       - name: Read version

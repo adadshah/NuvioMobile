@@ -34,6 +34,7 @@ jobs:
       RELEASE_PROPERTIES_BASE64: ${{ secrets.NUVIO_LOCAL_PROPERTIES_BASE64 }}
       TRAKT_KEY: ${{ secrets.MOSEYO_TRAKT_CLIENT_ID }}
       SIMKL_KEY: ${{ secrets.MOSEYO_SIMKL_CLIENT_ID }}
+      MDBLIST_KEY: ${{ secrets.MOSEYO_MDBLIST_CLIENT_ID }}
 
     steps:
       - name: Check out source
@@ -89,6 +90,10 @@ jobs:
           if [[ -n "${SIMKL_KEY}" ]]; then
             sed -i '' -E '/^[[:space:]]*SIMKL_CLIENT_ID[[:space:]]*=/d' local.properties
             echo "SIMKL_CLIENT_ID=${SIMKL_KEY}" >> local.properties
+          fi
+          if [[ -n "${MDBLIST_KEY}" ]]; then
+            sed -i '' -E '/^[[:space:]]*MDBLIST_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "MDBLIST_CLIENT_ID=${MDBLIST_KEY}" >> local.properties
           fi
 
       - name: Prepare iOS dependencies
