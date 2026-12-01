@@ -1146,25 +1146,28 @@ private fun Modifier.authGradientBackground(largeScreen: Boolean): Modifier = dr
         x = center.x + directionX * halfLength,
         y = center.y + directionY * halfLength,
     )
+    // Warm amber/gold falloff that echoes the Moseyo logo instead of the old
+    // purple leftover from Nuvio, same dark-to-black structure so readability
+    // of the text on top doesn't change.
     val colorStops = if (largeScreen) {
         arrayOf(
-            0f to Color(0xFF21113B),
-            0.14f to Color(0xFF21113B),
-            0.26f to Color(0xFF1A0E2F),
-            0.36f to Color(0xFF130A23),
-            0.48f to Color(0xFF0A060F),
-            0.60f to Color(0xFF050408),
+            0f to Color(0xFF3A260F),
+            0.14f to Color(0xFF3A260F),
+            0.26f to Color(0xFF2E1D0C),
+            0.36f to Color(0xFF211409),
+            0.48f to Color(0xFF140C05),
+            0.60f to Color(0xFF0A0603),
             0.70f to Color.Black,
             1f to Color.Black,
         )
     } else {
         arrayOf(
-            0f to Color(0xFF21113B),
-            0.12f to Color(0xFF21113B),
-            0.24f to Color(0xFF1A0E2F),
-            0.34f to Color(0xFF130A23),
-            0.44f to Color(0xFF0A060F),
-            0.58f to Color(0xFF050408),
+            0f to Color(0xFF3A260F),
+            0.12f to Color(0xFF3A260F),
+            0.24f to Color(0xFF2E1D0C),
+            0.34f to Color(0xFF211409),
+            0.44f to Color(0xFF140C05),
+            0.58f to Color(0xFF0A0603),
             0.64f to Color.Black,
             1f to Color.Black,
         )
