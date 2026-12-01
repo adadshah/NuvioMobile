@@ -24,8 +24,10 @@ fun ProfileMeshBackground(
         animationSpec = tween(durationMillis = 520),
         label = "profileMeshBackgroundColor",
     )
-    val baseColor = Color.Black
-    val primaryMeshColor = lerp(baseColor, animatedProfileColor, 0.58f)
+    // Darkened but clearly tinted overall wash, so the profile color reads
+    // across the whole screen instead of only inside the blob radii below.
+    val baseColor = lerp(Color.Black, animatedProfileColor, 0.22f)
+    val primaryMeshColor = lerp(baseColor, animatedProfileColor, 0.75f)
     val secondaryMeshColor = lerp(animatedProfileColor, MaterialTheme.colorScheme.secondary, 0.32f)
     val tertiaryMeshColor = lerp(animatedProfileColor, MaterialTheme.colorScheme.tertiary, 0.28f)
 
@@ -39,9 +41,9 @@ fun ProfileMeshBackground(
                 drawRect(
                     brush = Brush.radialGradient(
                         colorStops = arrayOf(
-                            0f to primaryMeshColor.copy(alpha = 0.46f),
-                            0.38f to primaryMeshColor.copy(alpha = 0.2f),
-                            0.72f to primaryMeshColor.copy(alpha = 0.05f),
+                            0f to primaryMeshColor.copy(alpha = 0.62f),
+                            0.38f to primaryMeshColor.copy(alpha = 0.34f),
+                            0.72f to primaryMeshColor.copy(alpha = 0.12f),
                             1f to Color.Transparent,
                         ),
                         center = Offset(size.width * -0.08f, size.height * -0.02f),
@@ -52,9 +54,9 @@ fun ProfileMeshBackground(
                 drawRect(
                     brush = Brush.radialGradient(
                         colorStops = arrayOf(
-                            0f to animatedProfileColor.copy(alpha = 0.24f),
-                            0.44f to animatedProfileColor.copy(alpha = 0.09f),
-                            0.78f to animatedProfileColor.copy(alpha = 0.02f),
+                            0f to animatedProfileColor.copy(alpha = 0.40f),
+                            0.44f to animatedProfileColor.copy(alpha = 0.18f),
+                            0.78f to animatedProfileColor.copy(alpha = 0.05f),
                             1f to Color.Transparent,
                         ),
                         center = Offset(size.width * 0.16f, size.height * 0.18f),
