@@ -56,6 +56,31 @@ class AppUpdaterRepositoryTest {
     }
 
     @Test
+    fun recognizesMoseyoAndroidWorkflowTagAndNameFormat() {
+        // Real shape produced by .github/workflows/moseyo-android.yml:
+        // tag "android-<version>-b<buildCode>", name "Moseyo for Android <version> (build <buildCode>)".
+        val stableResponse = """{
+            "tag_name": "android-1.2.0-b165", "name": "Moseyo for Android 1.2.0 (build 165)",
+            "assets": [{"name": "app-arm64-v8a.apk", "browser_download_url": "https://example.com/stable.apk"}]
+        }"""
+        assertEquals("1.2.0", select(stableResponse, UpdateChannel.STABLE)?.tag)
+
+        val betaArrayResponse = """[
+            {"tag_name": "android-1.1.0-beta.2-b161", "name": "Moseyo for Android 1.1.0-beta.2 (build 161)", "assets": [
+                {"name": "app-arm64-v8a.apk", "browser_download_url": "https://example.com/beta.apk"}]}
+        ]"""
+        assertEquals("1.1.0-beta.2", select(betaArrayResponse, UpdateChannel.BETA)?.tag)
+
+        // A beta tag must never surface on the stable channel, even if it were
+        // the single release GitHub's "latest" endpoint returned.
+        val betaSingleResponse = """{
+            "tag_name": "android-1.1.0-beta.2-b161", "name": "Moseyo for Android 1.1.0-beta.2 (build 161)",
+            "assets": [{"name": "app-arm64-v8a.apk", "browser_download_url": "https://example.com/beta.apk"}]
+        }"""
+        assertNull(select(betaSingleResponse, UpdateChannel.STABLE))
+    }
+
+    @Test
     fun apkSelectionPreservesDeviceAbiPreference() {
         val response = """{
             "tag_name": "1.1.0", "assets": [

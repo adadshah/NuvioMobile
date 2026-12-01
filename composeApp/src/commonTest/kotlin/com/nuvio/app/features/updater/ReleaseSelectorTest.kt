@@ -47,6 +47,32 @@ class ReleaseSelectorTest {
     }
 
     @Test
+    fun `moseyo android workflow tag and name are unwrapped to a clean version`() {
+        val stable = GitHubReleaseDto(
+            tagName = "android-1.2.0-b165",
+            name = "Moseyo for Android 1.2.0 (build 165)"
+        )
+        val beta = GitHubReleaseDto(
+            tagName = "android-1.1.0-beta.2-b161",
+            name = "Moseyo for Android 1.1.0-beta.2 (build 161)"
+        )
+
+        assertEquals("1.2.0", ReleaseSelector.cleanVersionTag(stable))
+        assertEquals("1.1.0-beta.2", ReleaseSelector.cleanVersionTag(beta))
+
+        assertEquals(
+            listOf("android-1.2.0-b165"),
+            ReleaseSelector.eligibleReleases(listOf(stable, beta), UpdateChannel.STABLE).map { it.tagName }
+        )
+        assertEquals(
+            listOf("android-1.1.0-beta.2-b161", "android-1.2.0-b165"),
+            ReleaseSelector.eligibleReleases(listOf(stable, beta), UpdateChannel.BETA)
+                .sortedBy { it.tagName }
+                .map { it.tagName }
+        )
+    }
+
+    @Test
     fun `drafts and invalid tags are excluded`() {
         val releases = listOf(
             release("1.2.0", draft = true),
