@@ -60,7 +60,7 @@ jobs:
               '',
               'If the same problem still exists once the new version enters public beta, please open a fresh issue for the rewrite at that time.',
               '',
-              'Thank you for the report and for helping improve Nuvio.'
+              'Thank you for the report and for helping improve the project.'
             ].join('\n');
 
             const pullRequestComment = [
@@ -144,7 +144,7 @@ jobs:
               '',
               'If the same problem still exists once the new version enters public beta, please open a fresh issue for the rewrite at that time.',
               '',
-              'Thank you for the report and for helping improve Nuvio.'
+              'Thank you for the report and for helping improve the project.'
             ].join('\n');
 
             await github.rest.issues.createComment({

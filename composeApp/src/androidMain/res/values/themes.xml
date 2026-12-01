@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Nuvio" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="Theme.Moseyo" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/nuvio_background</item>
     </style>
 
-    <style name="Theme.Nuvio.Splash" parent="@style/Theme.Nuvio" />
-    <style name="Theme.Nuvio.Splash.ArcticBlue" parent="@style/Theme.Nuvio.Splash" />
-    <style name="Theme.Nuvio.Splash.Emerald" parent="@style/Theme.Nuvio.Splash" />
-    <style name="Theme.Nuvio.Splash.RoseGold" parent="@style/Theme.Nuvio.Splash" />
-    <style name="Theme.Nuvio.Splash.Copper" parent="@style/Theme.Nuvio.Splash" />
-    <style name="Theme.Nuvio.Splash.Graphite" parent="@style/Theme.Nuvio.Splash" />
+    <style name="Theme.Moseyo.Splash" parent="@style/Theme.Moseyo" />
+    <style name="Theme.Moseyo.Splash.ArcticBlue" parent="@style/Theme.Moseyo.Splash" />
+    <style name="Theme.Moseyo.Splash.Emerald" parent="@style/Theme.Moseyo.Splash" />
+    <style name="Theme.Moseyo.Splash.RoseGold" parent="@style/Theme.Moseyo.Splash" />
+    <style name="Theme.Moseyo.Splash.Copper" parent="@style/Theme.Moseyo.Splash" />
+    <style name="Theme.Moseyo.Splash.Graphite" parent="@style/Theme.Moseyo.Splash" />
 </resources>

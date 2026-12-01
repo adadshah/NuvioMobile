@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioPosterCard
 import com.nuvio.app.core.ui.NuvioPosterShape
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.features.home.HomeCatalogSection
@@ -144,7 +144,7 @@ fun FolderDetailScreen(
         }
 
         if (!useNativeNavigation) {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = folder?.title ?: uiState.collectionTitle,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 includeStatusBarPadding = coverImageUrl == null,

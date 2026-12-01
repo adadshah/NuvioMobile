@@ -51,7 +51,7 @@ import com.nuvio.app.core.ui.NuvioInputField
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioNetworkOfflineCard
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.core.ui.nuvioConsumePointerEvents
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.core.ui.ScreenActivityEffect
@@ -277,7 +277,7 @@ fun SearchScreen(
                         },
                         modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp),
                     )
-                    NuvioScreenHeader(
+                    MoseyoScreenHeader(
                         title = if (youtubeOnly) "YouTube" else headerTitle,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )

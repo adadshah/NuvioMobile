@@ -5,12 +5,12 @@ import com.nuvio.app.features.downloads.DownloadItem
 import com.nuvio.app.features.downloads.DownloadsScreen
 import com.nuvio.app.navigation.DownloadShowRoute
 import com.nuvio.app.navigation.DownloadsRoute
-import com.nuvio.app.navigation.NuvioNavigator
+import com.nuvio.app.navigation.MoseyoNavigator
 
 @Composable
 internal fun DownloadsDestination(
     route: DownloadsRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     useNativeNavigation: Boolean,
     onOpenDownload: (DownloadItem) -> Unit,
 ) {
@@ -29,7 +29,7 @@ internal fun DownloadsDestination(
 @Composable
 internal fun DownloadShowDestination(
     route: DownloadShowRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     onOpenDownload: (DownloadItem) -> Unit,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)

@@ -4,6 +4,6 @@
         <activity
             android:name="com.nuvio.android.BackgroundDownloadTestActivity"
             android:exported="true"
-            android:theme="@style/Theme.Nuvio" />
+            android:theme="@style/Theme.Moseyo" />
     </application>
 </manifest>

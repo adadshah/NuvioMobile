@@ -66,7 +66,7 @@ import com.nuvio.app.core.ui.NuvioDropdownChip
 import com.nuvio.app.core.ui.NuvioDropdownOption
 import com.nuvio.app.core.ui.NuvioNetworkOfflineCard
 import com.nuvio.app.core.ui.NuvioScreen
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.core.ui.NuvioShelfSection
 import com.nuvio.app.core.ui.NuvioViewAllPillSize
 import com.nuvio.app.core.ui.ScopedDisintegrationTracker
@@ -336,7 +336,7 @@ fun LibraryScreen(
                             .fillMaxWidth()
                             .padding(LocalVerticalBarPadding.current),
                     ) {
-                        NuvioScreenHeader(
+                        MoseyoScreenHeader(
                             title = if (sourceMode != LibraryViewMode.Saved) {
                                 stringResource(Res.string.library_title)
                             } else {

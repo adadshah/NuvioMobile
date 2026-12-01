@@ -133,7 +133,7 @@ fun NuvioSurfaceCard(
 }
 
 @Composable
-fun NuvioScreenHeader(
+fun MoseyoScreenHeader(
     title: String,
     modifier: Modifier = Modifier,
     includeStatusBarPadding: Boolean = true,

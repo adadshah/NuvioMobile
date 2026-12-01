@@ -15,7 +15,7 @@ import com.nuvio.app.features.tmdb.TmdbEntityKind
 import com.nuvio.app.features.tmdb.TmdbService
 import com.nuvio.app.navigation.DetailRoute
 import com.nuvio.app.navigation.EntityBrowseRoute
-import com.nuvio.app.navigation.NuvioNavigator
+import com.nuvio.app.navigation.MoseyoNavigator
 import com.nuvio.app.navigation.PersonDetailRoute
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
@@ -42,7 +42,7 @@ internal typealias ContentPlayAction = (
 ) -> Unit
 
 @Composable
-internal fun rememberOpenMeta(navController: NuvioNavigator): (MetaPreview) -> Unit {
+internal fun rememberOpenMeta(navController: MoseyoNavigator): (MetaPreview) -> Unit {
     val scope = rememberCoroutineScope()
     return { preview ->
         scope.launch {
@@ -67,7 +67,7 @@ internal fun rememberOpenMeta(navController: NuvioNavigator): (MetaPreview) -> U
 @Composable
 internal fun DetailsDestination(
     route: DetailRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     onPlay: ContentPlayAction,
     onPlayManually: ContentPlayAction,
     sharedTransitionScope: SharedTransitionScope,
@@ -129,7 +129,7 @@ internal fun DetailsDestination(
 @Composable
 internal fun PersonDestination(
     route: PersonDetailRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
@@ -151,7 +151,7 @@ internal fun PersonDestination(
 @Composable
 internal fun EntityDestination(
     route: EntityBrowseRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)
     TmdbEntityBrowseScreen(

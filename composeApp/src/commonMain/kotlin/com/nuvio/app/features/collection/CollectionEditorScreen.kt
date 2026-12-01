@@ -63,7 +63,7 @@ import com.nuvio.app.core.ui.NuvioInputField
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
 import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.NuvioScreen
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.core.ui.NuvioSectionLabel
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
@@ -244,7 +244,7 @@ fun CollectionEditorScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             stickyHeader {
-                NuvioScreenHeader(
+                MoseyoScreenHeader(
                     title = if (state.isNew) {
                         stringResource(Res.string.collections_new)
                     } else {
@@ -646,7 +646,7 @@ private fun FolderEditorPage(
     Box(modifier = Modifier.fillMaxSize()) {
         NuvioScreen(modifier = Modifier.fillMaxSize()) {
             stickyHeader {
-                NuvioScreenHeader(
+                MoseyoScreenHeader(
                     title = if (state.folders.any { it.id == folder.id }) {
                         stringResource(Res.string.collections_editor_edit_folder)
                     } else {
@@ -950,7 +950,7 @@ private fun CatalogPickerScreen(
 
     NuvioScreen(modifier = Modifier.fillMaxSize()) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = stringResource(Res.string.collections_editor_select_catalogs),
                 onBack = onBack,
             )
@@ -1056,7 +1056,7 @@ private fun TmdbSourcePickerScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         NuvioScreen(modifier = Modifier.fillMaxSize()) {
             stickyHeader {
-                NuvioScreenHeader(
+                MoseyoScreenHeader(
                     title = stringResource(Res.string.collections_editor_tmdb_sources),
                     onBack = onBack,
                 )
@@ -1650,7 +1650,7 @@ private fun TraktSourcePickerScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         NuvioScreen(modifier = Modifier.fillMaxSize()) {
             stickyHeader {
-                NuvioScreenHeader(
+                MoseyoScreenHeader(
                     title = if (state.editingTraktSourceIndex != null) {
                         stringResource(Res.string.collections_editor_edit_trakt_source)
                     } else {

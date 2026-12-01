@@ -51,7 +51,7 @@ import com.nuvio.app.core.ui.NuvioInfoBadge
 import com.nuvio.app.core.ui.NuvioInputField
 import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.NuvioScreen
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.core.ui.NuvioSectionLabel
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioSurfaceCard
@@ -67,7 +67,7 @@ fun AddonsScreen(
 ) {
     NuvioScreen(modifier = modifier) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = title ?: stringResource(Res.string.addon_title),
                 onBack = onBack,
             ) {

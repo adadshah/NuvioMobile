@@ -24,7 +24,7 @@ import io.ktor.client.engine.okhttp.OkHttp
  * image request. Without this, Coil's auto-init ContentProvider creates the singleton
  * before MainActivity.onCreate, and interceptors registered later are ignored.
  */
-class NuvioApplication : Application(), SingletonImageLoader.Factory {
+class MoseyoApplication : Application(), SingletonImageLoader.Factory {
 
     override fun newImageLoader(context: android.content.Context): ImageLoader {
         return ImageLoader.Builder(context)

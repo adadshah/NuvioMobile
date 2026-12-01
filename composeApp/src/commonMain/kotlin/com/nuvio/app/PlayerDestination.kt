@@ -14,13 +14,13 @@ import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerScreen
 import com.nuvio.app.features.watchprogress.ResumePromptRepository
-import com.nuvio.app.navigation.NuvioNavigator
+import com.nuvio.app.navigation.MoseyoNavigator
 import com.nuvio.app.navigation.PlayerRoute
 
 @Composable
 internal fun PlayerDestination(
     route: PlayerRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     externalPlayerId: String?,
     externalPlayerNotConfiguredText: String,
     externalPlayerFailedText: String,

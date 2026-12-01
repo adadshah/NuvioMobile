@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioScreen
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.firstEnabledManifestError
@@ -66,7 +66,7 @@ fun HomescreenSettingsScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = stringResource(Res.string.compose_settings_page_homescreen),
                 onBack = onBack,
             )
@@ -96,7 +96,7 @@ fun MetaScreenSettingsScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = stringResource(Res.string.compose_settings_page_meta_screen),
                 onBack = onBack,
             )
@@ -121,7 +121,7 @@ fun ContinueWatchingSettingsScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = stringResource(Res.string.compose_settings_page_continue_watching),
                 onBack = onBack,
             )
@@ -153,7 +153,7 @@ fun AddonsSettingsScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = stringResource(Res.string.compose_settings_page_addons),
                 onBack = onBack,
             )
@@ -179,7 +179,7 @@ fun PluginsSettingsScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = stringResource(Res.string.compose_settings_page_plugins),
                 onBack = onBack,
             )
@@ -196,7 +196,7 @@ fun AccountSettingsScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = stringResource(Res.string.compose_settings_page_account),
                 onBack = onBack,
             )

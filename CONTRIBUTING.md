@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve Nuvio.
+Thanks for helping improve Moseyo.
 
 ## Strict rules - read before opening anything
 

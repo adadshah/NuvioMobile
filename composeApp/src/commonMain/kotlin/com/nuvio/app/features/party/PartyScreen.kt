@@ -57,7 +57,7 @@ import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtonStyle
 import com.nuvio.app.core.ui.NuvioScreen
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioPlatformExtraTopPadding
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
@@ -146,7 +146,7 @@ private fun PartyHome(
         }
         NuvioScreen(modifier = Modifier.fillMaxSize()) {
             stickyHeader {
-                NuvioScreenHeader(
+                MoseyoScreenHeader(
                     title = stringResource(Res.string.party_title),
                     onBack = onBack,
                 )
@@ -241,7 +241,7 @@ internal fun PartyPage(
             .padding(top = tokens.spacing.screenTop + statusBarTop + nuvioPlatformExtraTopPadding)
             .padding(horizontal = tokens.spacing.screenHorizontal),
     ) {
-        NuvioScreenHeader(
+        MoseyoScreenHeader(
             title = stringResource(Res.string.party_title),
             onBack = onBack,
         )

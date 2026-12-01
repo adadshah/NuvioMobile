@@ -12,7 +12,7 @@ import com.nuvio.app.features.library.toLibraryItem
 import com.nuvio.app.features.servers.ServerCatalog
 import com.nuvio.app.navigation.CatalogRoute
 import com.nuvio.app.navigation.DetailRoute
-import com.nuvio.app.navigation.NuvioNavigator
+import com.nuvio.app.navigation.MoseyoNavigator
 
 internal data class CatalogLaunch(
     val title: String,
@@ -37,7 +37,7 @@ internal object CatalogLaunchStore {
     }
 }
 
-internal fun NuvioNavigator.openPreview(meta: MetaPreview) {
+internal fun MoseyoNavigator.openPreview(meta: MetaPreview) {
     val collection = ServerCatalog.collectionTarget(meta)
     if (collection == null) {
         navigate(DetailRoute(type = meta.type, id = meta.id, title = meta.name))
@@ -51,7 +51,7 @@ internal fun NuvioNavigator.openPreview(meta: MetaPreview) {
 @Composable
 internal fun CatalogDestination(
     route: CatalogRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     onPosterLongClick: (PosterActionTarget) -> Unit,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)

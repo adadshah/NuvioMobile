@@ -345,11 +345,11 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
 
     var iconAssetName: String {
         switch self {
-        case .home: return "NuvioTabHome"
-        case .search: return "NuvioTabSearch"
-        case .youtube: return "NuvioTabYoutube"
-        case .library: return "NuvioTabLibrary"
-        case .settings: return "NuvioTabProfile"
+        case .home: return "MoseyoTabHome"
+        case .search: return "MoseyoTabSearch"
+        case .youtube: return "MoseyoTabYoutube"
+        case .library: return "MoseyoTabLibrary"
+        case .settings: return "MoseyoTabProfile"
         }
     }
 

@@ -18,7 +18,7 @@ import com.nuvio.app.navigation.CollectionEditorPageRoute
 import com.nuvio.app.navigation.CollectionEditorRoute
 import com.nuvio.app.navigation.CollectionsRoute
 import com.nuvio.app.navigation.FolderDetailRoute
-import com.nuvio.app.navigation.NuvioNavigator
+import com.nuvio.app.navigation.MoseyoNavigator
 import com.nuvio.app.navigation.PartyRoute
 import com.nuvio.app.navigation.SettingsPageRoute
 import nuvio.composeapp.generated.resources.Res
@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SettingsDestination(
     route: AppRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     content: @Composable (onBack: () -> Unit) -> Unit,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)
@@ -38,7 +38,7 @@ internal fun SettingsDestination(
 @Composable
 internal fun SettingsRootDestination(
     route: SettingsPageRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     useNativeNavigation: Boolean,
     collectionsTitle: String,
     onCheckForUpdates: (() -> Unit)?,
@@ -69,7 +69,7 @@ internal fun SettingsRootDestination(
 @Composable
 internal fun CollectionsDestination(
     route: CollectionsRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     newCollectionTitle: String,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)
@@ -94,7 +94,7 @@ internal fun CollectionsDestination(
 @Composable
 internal fun CollectionEditorDestination(
     route: CollectionEditorRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     useNativeNavigation: Boolean,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)
@@ -121,7 +121,7 @@ internal fun CollectionEditorDestination(
 @Composable
 internal fun CollectionEditorPageDestination(
     route: CollectionEditorPageRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
 ) {
     val page = remember(route.pageName) {
         runCatching { CollectionEditorPage.valueOf(route.pageName) }.getOrNull()
@@ -151,7 +151,7 @@ internal fun CollectionEditorPageDestination(
 @Composable
 internal fun FolderDestination(
     route: FolderDetailRoute,
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     onCatalogClick: (HomeCatalogSection) -> Unit,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)

@@ -52,7 +52,7 @@ import coil3.compose.AsyncImage
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.ui.NuvioScreen
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.features.addons.httpRequestRaw
 import com.nuvio.app.features.membership.MembershipOverviewRepository
@@ -271,7 +271,7 @@ fun SupportersContributorsSettingsScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = stringResource(Res.string.compose_settings_page_supporters_contributors),
                 onBack = onBack,
             )

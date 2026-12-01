@@ -44,7 +44,7 @@ import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioInputField
 import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.NuvioScreen
-import com.nuvio.app.core.ui.NuvioScreenHeader
+import com.nuvio.app.core.ui.MoseyoScreenHeader
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.themePalette
@@ -114,7 +114,7 @@ fun ProfileEditScreen(
 
     NuvioScreen(modifier = modifier) {
         stickyHeader {
-            NuvioScreenHeader(
+            MoseyoScreenHeader(
                 title = if (isNew) {
                     stringResource(Res.string.profile_edit_add_title)
                 } else {

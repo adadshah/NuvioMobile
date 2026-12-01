@@ -40,7 +40,7 @@ import com.nuvio.app.features.settings.SettingsScreen
 import com.nuvio.app.features.youtube.YoutubeScreen
 import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import com.nuvio.app.navigation.AppRoute
-import com.nuvio.app.navigation.NuvioNavigator
+import com.nuvio.app.navigation.MoseyoNavigator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import nuvio.composeapp.generated.resources.Res
@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun rememberGuardedPopBackStack(
-    navController: NuvioNavigator,
+    navController: MoseyoNavigator,
     route: AppRoute,
     beforePop: () -> Unit = {},
 ): () -> Unit {

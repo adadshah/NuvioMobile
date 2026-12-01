@@ -496,7 +496,7 @@ private fun ExoPlayerSurface(
             setParameters(parameters)
         }
 
-        val loadControl = NuvioExoPlayerPerformanceHelper.buildLoadControl(
+        val loadControl = MoseyoExoPlayerPerformanceHelper.buildLoadControl(
             context,
             PlaybackBufferSettings(
                 enabled = playerSettings.bufferEngineEnabled,

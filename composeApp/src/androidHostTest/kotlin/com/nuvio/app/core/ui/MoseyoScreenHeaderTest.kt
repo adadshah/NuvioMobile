@@ -34,7 +34,7 @@ class NuvioScreenHeaderTest {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 NuvioTheme {
-                    NuvioScreenHeader(
+                    MoseyoScreenHeader(
                         title = "التنزيلات",
                         modifier = Modifier.size(320.dp, 100.dp).testTag("header"),
                         includeStatusBarPadding = false,
@@ -62,7 +62,7 @@ class NuvioScreenHeaderTest {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 NuvioTheme {
-                    NuvioScreenHeader(
+                    MoseyoScreenHeader(
                         title = title,
                         modifier = Modifier.size(320.dp, 100.dp).testTag("header"),
                         includeStatusBarPadding = false,

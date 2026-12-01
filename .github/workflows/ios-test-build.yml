@@ -156,5 +156,5 @@ jobs:
           tag="sideload-${version}-${GITHUB_RUN_NUMBER}"
           gh release create "${tag}" "${ipa_path}" \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "Nuvio ${version} (sideload build ${GITHUB_RUN_NUMBER})" \
+            --title "Moseyo ${version} (sideload build ${GITHUB_RUN_NUMBER})" \
             --notes "Unsigned full build for AltStore/SideStore, built from ${GITHUB_SHA}."
