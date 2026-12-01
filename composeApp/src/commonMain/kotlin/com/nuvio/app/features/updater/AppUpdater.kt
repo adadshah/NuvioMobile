@@ -29,6 +29,7 @@ data class AppUpdate(
     val assetName: String,
     val assetUrl: String,
     val assetSizeBytes: Long?,
+    val buildNumber: Int? = null,
 )
 
 data class AppUpdaterUiState(
@@ -112,7 +113,12 @@ class AppUpdaterController internal constructor(
             if (channel != preferences.channel.value) return@launch
 
             result.onSuccess { update ->
-                val remoteNewer = VersionUtils.isRemoteNewer(update.tag, AppVersionConfig.VERSION_NAME)
+                val remoteNewer = VersionUtils.isRemoteNewer(
+                    remote = update.tag,
+                    local = AppVersionConfig.VERSION_NAME,
+                    remoteBuild = update.buildNumber,
+                    localBuild = AppVersionConfig.VERSION_CODE,
+                )
                 val ignored = ignoredTag != null && ignoredTag == update.tag
                 val shouldShowDialog = remoteNewer && (force || !ignored)
 

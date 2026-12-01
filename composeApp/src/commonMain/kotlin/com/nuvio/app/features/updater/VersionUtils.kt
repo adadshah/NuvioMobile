@@ -70,9 +70,20 @@ internal object VersionUtils {
 
     fun isPrerelease(raw: String?): Boolean = parse(raw)?.prerelease?.isNotEmpty() == true
 
-    fun isRemoteNewer(remote: String?, local: String?): Boolean {
+    fun isRemoteNewer(
+        remote: String?,
+        local: String?,
+        remoteBuild: Int? = null,
+        localBuild: Int? = null,
+    ): Boolean {
         val remoteVersion = parse(remote) ?: return false
         val localVersion = parse(local) ?: return false
-        return remoteVersion > localVersion
+        val comparison = remoteVersion.compareTo(localVersion)
+        if (comparison != 0) return comparison > 0
+        // Same marketing version (e.g. two Android-only point releases both
+        // still tagged "1.1.0-beta.2") — fall back to the build number so a
+        // newer build of the same version string is still seen as an update.
+        if (remoteBuild != null && localBuild != null) return remoteBuild > localBuild
+        return false
     }
 }

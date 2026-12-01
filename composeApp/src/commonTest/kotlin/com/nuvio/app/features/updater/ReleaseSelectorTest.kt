@@ -73,6 +73,17 @@ class ReleaseSelectorTest {
     }
 
     @Test
+    fun `build number is read from the tag, including a tag-collision suffix`() {
+        val plain = GitHubReleaseDto(tagName = "android-1.1.0-beta.2-b163")
+        val rerun = GitHubReleaseDto(tagName = "android-1.1.0-beta.2-b161-r9")
+        val nameOnly = GitHubReleaseDto(tagName = "1.0.0", name = "Moseyo for Android 1.0.0 (build 42)")
+
+        assertEquals(163, ReleaseSelector.buildNumber(plain))
+        assertEquals(161, ReleaseSelector.buildNumber(rerun))
+        assertEquals(42, ReleaseSelector.buildNumber(nameOnly))
+    }
+
+    @Test
     fun `drafts and invalid tags are excluded`() {
         val releases = listOf(
             release("1.2.0", draft = true),

@@ -81,6 +81,7 @@ internal object AppUpdaterRepository {
                 assetName = asset.name,
                 assetUrl = asset.browserDownloadUrl,
                 assetSizeBytes = asset.size,
+                buildNumber = ReleaseSelector.buildNumber(release),
             )
         }
     }

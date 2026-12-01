@@ -39,4 +39,33 @@ class VersionUtilsTest {
     fun `current beta naming is recognized as prerelease`() {
         assertTrue(VersionUtils.isPrerelease("0.8.12-beta"))
     }
+
+    @Test
+    fun `same marketing version with a higher build number is newer`() {
+        assertTrue(
+            VersionUtils.isRemoteNewer(
+                remote = "1.1.0-beta.2",
+                local = "1.1.0-beta.2",
+                remoteBuild = 163,
+                localBuild = 161,
+            ),
+        )
+    }
+
+    @Test
+    fun `same marketing version with no build number is not newer`() {
+        assertFalse(VersionUtils.isRemoteNewer("1.1.0-beta.2", "1.1.0-beta.2"))
+    }
+
+    @Test
+    fun `same marketing version with a lower or equal build number is not newer`() {
+        assertFalse(
+            VersionUtils.isRemoteNewer(
+                remote = "1.1.0-beta.2",
+                local = "1.1.0-beta.2",
+                remoteBuild = 161,
+                localBuild = 161,
+            ),
+        )
+    }
 }

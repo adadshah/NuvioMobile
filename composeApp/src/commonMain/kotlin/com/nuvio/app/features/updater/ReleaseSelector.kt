@@ -12,8 +12,10 @@ internal object ReleaseSelector {
     // "Moseyo for Android 1.1.0-beta.2 (build 161)". Unwrap that back to the
     // plain version before handing it to VersionUtils, which only understands
     // a bare semantic version string.
-    private val androidTagPattern = Regex("^android-(.+)-b\\d+$")
+    private val androidTagPattern = Regex("^android-(.+)-b\\d+(?:-r\\d+)?$")
     private val androidNamePattern = Regex("^Moseyo for Android (.+) \\(build \\d+\\)$")
+    private val androidTagBuildPattern = Regex("-b(\\d+)(?:-r\\d+)?$")
+    private val androidNameBuildPattern = Regex("\\(build (\\d+)\\)")
 
     fun eligibleReleases(
         releases: List<GitHubReleaseDto>,
@@ -49,6 +51,17 @@ internal object ReleaseSelector {
 
     private fun releaseVersion(release: GitHubReleaseDto): SemanticVersion? =
         cleanVersionTag(release)?.let(VersionUtils::parse)
+
+    // Two releases can carry the identical marketing version string (e.g. two
+    // Android-only point releases both tagged "1.1.0-beta.2"), so pull the
+    // build number back out to break that tie. Tag wins ("android-1.1.0-beta.2-b163",
+    // or with a tag-collision suffix "-b161-r9"); falls back to the release
+    // name's "(build 163)" when the tag doesn't carry one.
+    internal fun buildNumber(release: GitHubReleaseDto): Int? {
+        val fromTag = release.tagName?.let { androidTagBuildPattern.find(it)?.groupValues?.get(1) }
+        val raw = fromTag ?: release.name?.let { androidNameBuildPattern.find(it)?.groupValues?.get(1) }
+        return raw?.toIntOrNull()
+    }
 
     private fun isPrerelease(
         release: GitHubReleaseDto,
