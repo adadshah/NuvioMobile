@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nuvio.app.core.ui.DisintegrationRequest
@@ -256,10 +258,22 @@ internal fun AppLaunchOverlay(
     Box(
         modifier = modifier.zIndex(NuvioTokens.Z.dialog),
     ) {
-        ProfileBackgroundBackdrop(
-            profile = profile,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (profile != null) {
+            ProfileBackgroundBackdrop(
+                profile = profile,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            // Caller passes null while the real profile hasn't loaded yet. Render
+            // a plain background instead of letting the backdrop fall back to its
+            // generic default color, which would otherwise flash briefly and then
+            // jump to the real profile color once it loads.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
+            )
+        }
         AppLoadingContent(modifier = Modifier.fillMaxSize())
     }
 }

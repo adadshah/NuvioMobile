@@ -316,7 +316,10 @@ internal fun MainAppContent(
             }
         }
         val launchOverlayProfile by ProfileRepository.state.collectMappedAsState { state ->
-            state.activeProfile ?: state.profiles.firstOrNull()
+            // Only resolve once the real profile list has loaded, so the launch
+            // overlay's background never flashes the generic fallback color first
+            // and then jumps to the actual profile color a moment later.
+            if (state.isLoaded) state.activeProfile ?: state.profiles.firstOrNull() else null
         }
         val activeProfileIndex by ProfileRepository.state.collectMappedAsState { it.activeProfile?.profileIndex }
     val playerSettingsUiState by remember {

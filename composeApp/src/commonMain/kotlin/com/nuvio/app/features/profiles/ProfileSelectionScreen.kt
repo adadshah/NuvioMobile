@@ -121,10 +121,21 @@ fun ProfileSelectionScreen(
             .fillMaxSize(),
     ) {
         val isTabletLayout = maxWidth >= 768.dp
-        ProfileBackgroundBackdrop(
-            profile = backgroundProfile,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (profileState.isLoaded) {
+            // Only render the color-backed backdrop once the real profile list has
+            // loaded, so the background never flashes the generic fallback color
+            // first and then jumps to the actual profile color a moment later.
+            ProfileBackgroundBackdrop(
+                profile = backgroundProfile,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
+            )
+        }
 
         AnimatedVisibility(
             visible = contentVisible,

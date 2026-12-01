@@ -508,7 +508,14 @@ internal fun AppGate(
             modifier = Modifier.fillMaxSize(),
         ) {
             AppLaunchOverlay(
-                profile = profileState.activeProfile ?: profileState.profiles.firstOrNull(),
+                // Only resolve once the real profile list has loaded, so the launch
+                // overlay's background never flashes the generic fallback color
+                // first and then jumps to the actual profile color a moment later.
+                profile = if (profileState.isLoaded) {
+                    profileState.activeProfile ?: profileState.profiles.firstOrNull()
+                } else {
+                    null
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }
