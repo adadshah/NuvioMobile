@@ -58,7 +58,7 @@ internal fun TvSideNavigationRail(
         modifier = modifier
             .fillMaxHeight()
             .width(railWidth)
-            .background(tokens.colors.background.copy(alpha = 0.92f))
+            .background(tokens.colors.background)
             .padding(vertical = 24.dp, horizontal = if (expanded) 16.dp else 0.dp),
         horizontalAlignment = if (expanded) Alignment.Start else Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

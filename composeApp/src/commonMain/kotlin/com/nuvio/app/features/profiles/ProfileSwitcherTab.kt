@@ -17,6 +17,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -93,6 +96,7 @@ fun ProfileSwitcherTab(
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
     popupBelowAnchor: Boolean = false,
+    triggerAvatarSize: Int = 28,
 ) {
     val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -198,11 +202,21 @@ fun ProfileSwitcherTab(
         }
     }
 
+    val triggerInteractionSource = remember { MutableInteractionSource() }
+    val triggerFocused by triggerInteractionSource.collectIsFocusedAsState()
+
     Box(
         modifier = modifier
             .onGloballyPositioned { triggerCoordinates = it }
+            .then(
+                // The default indication is off (a ripple here would clip oddly against the
+                // round avatar), which on a TV meant focus was entirely invisible - nothing
+                // told you this was even where the remote's selection currently sat. Draw a
+                // plain ring instead, visible only while actually focused.
+                if (triggerFocused) Modifier.border(3.dp, Color.White, CircleShape) else Modifier,
+            )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = triggerInteractionSource,
                 indication = null,
                 onClick = onClick,
             )
@@ -241,7 +255,7 @@ fun ProfileSwitcherTab(
                 profile = activeProfile,
                 avatars = avatars,
                 selected = selected,
-                size = 28,
+                size = triggerAvatarSize,
             )
         }
 

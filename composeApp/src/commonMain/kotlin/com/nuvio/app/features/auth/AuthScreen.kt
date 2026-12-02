@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
+import com.nuvio.app.core.ui.rememberIsAndroidTv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -229,6 +230,22 @@ fun AuthScreen(
     }
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val isAndroidTv = rememberIsAndroidTv()
+
+    // On TV, sitting on the email form first and requiring a click before the QR shows up
+    // means someone with only a remote in hand (no keyboard) has no idea the QR option even
+    // exists. Hisense's TV app leads with the QR; match that by starting the link flow the
+    // moment the screen appears, same as pressing "Sign In with Link" would.
+    LaunchedEffect(isAndroidTv, serverConnectionState.activeServer.capabilities.tvLogin, isSignUp) {
+        if (
+            isAndroidTv &&
+            !isSignUp &&
+            serverConnectionState.activeServer.capabilities.tvLogin &&
+            DeviceLinkAuthRepository.state.value == DeviceLinkAuthState.Idle
+        ) {
+            DeviceLinkAuthRepository.start()
+        }
+    }
 
     LaunchedEffect(serverConnectionState.activeServer.backendUrl) {
         DeviceLinkAuthRepository.cancel()

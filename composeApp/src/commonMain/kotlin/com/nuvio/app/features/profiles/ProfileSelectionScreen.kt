@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -363,6 +364,7 @@ private fun ProfileAvatarCard(
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val pressScale = if (isPressed) 0.95f else 1f
 
     Column(
@@ -385,7 +387,11 @@ private fun ProfileAvatarCard(
             .padding(8.dp),
     ) {
         Box(
-            modifier = Modifier.size(110.dp),
+            modifier = Modifier
+                .size(110.dp)
+                .then(
+                    if (isFocused) Modifier.border(3.dp, Color.White, CircleShape) else Modifier,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             if (avatarImageUrl != null) {
@@ -513,6 +519,7 @@ private fun AddProfileCard(
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val pressScale = if (isPressed) 0.95f else 1f
 
     Column(
@@ -535,7 +542,11 @@ private fun AddProfileCard(
             .padding(8.dp),
     ) {
         Box(
-            modifier = Modifier.size(110.dp),
+            modifier = Modifier
+                .size(110.dp)
+                .then(
+                    if (isFocused) Modifier.border(3.dp, Color.White, CircleShape) else Modifier,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Box(

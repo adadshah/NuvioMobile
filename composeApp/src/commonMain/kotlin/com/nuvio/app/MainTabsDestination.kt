@@ -213,7 +213,9 @@ internal fun MainTabsDestination(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(
-                                start = 20.dp,
+                                // Centered over the 96dp-wide collapsed rail below, so the
+                                // avatar reads as "above the rail" rather than randomly placed.
+                                start = (96.dp - 48.dp) / 2,
                                 top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp,
                             ),
                     ) {
@@ -223,6 +225,7 @@ internal fun MainTabsDestination(
                             onProfileSelected = onProfileSelected,
                             onAddProfileRequested = onAddProfileRequested,
                             popupBelowAnchor = true,
+                            triggerAvatarSize = 48,
                         )
                     }
                 } else if (isTabletLayout && !useNativeBottomTabs) {
