@@ -1,5 +1,6 @@
 package com.nuvio.app.features.watchprogress
 
+import com.nuvio.app.core.content.AddonContentIds
 import com.nuvio.app.core.i18n.localizedSeasonEpisodeCode
 import com.nuvio.app.core.i18n.localizedEpisodeTitle
 import com.nuvio.app.features.cloud.CloudLibraryContentType
@@ -274,7 +275,7 @@ internal fun WatchProgressEntry.toContinueWatchingItem(): ContinueWatchingItem {
         parentMetaId = normalizedEntry.parentMetaId,
         parentMetaType = normalizedEntry.parentMetaType,
         videoId = normalizedEntry.videoId,
-        title = normalizedEntry.title,
+        title = normalizedEntry.displayTitle(),
         subtitle = buildContinueWatchingEpisodeSubtitle(
             seasonNumber = normalizedEntry.seasonNumber,
             episodeNumber = normalizedEntry.episodeNumber,
@@ -301,6 +302,22 @@ internal fun WatchProgressEntry.toContinueWatchingItem(): ContinueWatchingItem {
         isReleaseAlert = false,
         isNewSeasonRelease = false,
     )
+}
+
+/**
+ * YouTube rows (KidSafe/Watch Filter/Anime Filter) can hand us a "Mix" entry whose addon never
+ * resolved a real display name, so the title field is left holding the raw id
+ * ("kidsafe-jf:yt:mix:OCuABMuWKg0"). Generic metadata providers can't fix that (it isn't an
+ * IMDB/TMDB id), so swap in a plain label instead of leaking the id onto a Continue Watching card.
+ */
+private fun WatchProgressEntry.displayTitle(): String {
+    val looksLikeRawId = title.isBlank() ||
+        title.equals(parentMetaId, ignoreCase = true) ||
+        title.equals(videoId, ignoreCase = true)
+    if (!looksLikeRawId) return title
+    val isYoutube = AddonContentIds.isYoutubeId(parentMetaId) || AddonContentIds.isYoutubeId(videoId)
+    if (!isYoutube) return title
+    return if (videoId.contains(":mix:") || parentMetaId.contains(":mix:")) "YouTube Mix" else "YouTube video"
 }
 
 private fun WatchProgressEntry.cloudLibraryPosterFallbackUrl(): String? {

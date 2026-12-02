@@ -1,5 +1,6 @@
 package com.nuvio.app.features.watchprogress
 
+import com.nuvio.app.core.content.AddonContentIds
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.tracking.WatchProgressSource
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -44,11 +45,18 @@ internal fun enrichWatchProgressEntry(
     )
 }
 
-internal fun WatchProgressEntry.needsRemoteMetadataEnrichment(): Boolean =
-    title.isBlank() ||
+internal fun WatchProgressEntry.needsRemoteMetadataEnrichment(): Boolean {
+    // YouTube rows (KidSafe/Watch Filter/Anime Filter) use ids like "kidsafe-jf:yt:mix:…" that
+    // Cinemeta/TMDB-style metadata providers will never recognize. Without this guard, every
+    // such entry with a blank title/poster retries against those providers on every cold start
+    // (several attempts with backoff, four at a time) until it backs off - wasted network work
+    // that competes with the catalog fetches and makes the YouTube tab feel slow to fill in.
+    if (AddonContentIds.isYoutubeId(parentMetaId) || AddonContentIds.isYoutubeId(videoId)) return false
+    return title.isBlank() ||
         title.equals(parentMetaId, ignoreCase = true) ||
         poster.isNullOrBlank() ||
         background.isNullOrBlank()
+}
 
 internal class ProviderProgressMetadataOverlay {
     private val lock = SynchronizedObject()
