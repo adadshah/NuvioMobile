@@ -525,6 +525,7 @@ kotlin {
             implementation(libs.supabase.storage)
             implementation(libs.supabase.realtime)
             implementation(libs.reorderable)
+            implementation("io.github.goquati:qr:0.3.0")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

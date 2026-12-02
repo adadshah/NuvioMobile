@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -125,6 +126,17 @@ internal fun MainTabsDestination(
             ),
         )
 
+        // On TV the rail mirrors the Hisense/webOS layout: five plain icons (no avatar baked
+        // into one of them) in the rail, with the profile avatar floating on its own in the
+        // top-left corner instead - see the floating ProfileSwitcherTab below.
+        val tvSettingsLabel = stringResource(Res.string.compose_nav_profile)
+        val tvNavigationItems = floatingNavigationItems.dropLast(1) + FloatingNavigationItem(
+            selected = selectedTab == AppScreenTab.Settings,
+            onClick = { onTabSelected(AppScreenTab.Settings) },
+            icon = Icons.Filled.Settings,
+            label = tvSettingsLabel,
+        )
+
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
@@ -194,9 +206,25 @@ internal fun MainTabsDestination(
 
                 if (isAndroidTv) {
                     TvSideNavigationRail(
-                        items = floatingNavigationItems,
+                        items = tvNavigationItems,
                         modifier = Modifier.align(Alignment.CenterStart),
                     )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(
+                                start = 20.dp,
+                                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp,
+                            ),
+                    ) {
+                        ProfileSwitcherTab(
+                            selected = selectedTab == AppScreenTab.Settings,
+                            onClick = { onTabSelected(AppScreenTab.Settings) },
+                            onProfileSelected = onProfileSelected,
+                            onAddProfileRequested = onAddProfileRequested,
+                            popupBelowAnchor = true,
+                        )
+                    }
                 } else if (isTabletLayout && !useNativeBottomTabs) {
                     val tabletNavBarScrollState = remember { NuvioNavBarScrollState().apply { collapse() } }
                     FloatingNavigationBar(
