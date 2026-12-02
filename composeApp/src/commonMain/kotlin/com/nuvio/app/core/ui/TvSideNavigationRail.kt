@@ -1,9 +1,11 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -96,8 +98,20 @@ private fun TvRailItem(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val highlighted = item.selected || isFocused
-    val pillColor = if (highlighted) Color.White else Color.Transparent
-    val contentColor = if (highlighted) Color.Black else tokens.colors.textMuted
+    // Matches the official app's own sidebar (SidebarNavigation.kt): a tinted background
+    // highlight - never a solid white fill - plus a colored ring border only while the item
+    // actually has focus, with text/icon staying light-colored rather than inverting to
+    // black. That white-fill/black-text look belongs to the auth screen's pill buttons, not
+    // this rail - no scale here either, same as theirs.
+    val pillColor by animateColorAsState(
+        targetValue = if (highlighted) tokens.colors.accent.copy(alpha = 0.18f) else Color.Transparent,
+        label = "tvRailItemBackground",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isFocused) tokens.colors.accent else Color.Transparent,
+        label = "tvRailItemBorder",
+    )
+    val contentColor = if (highlighted) tokens.colors.textPrimary else tokens.colors.textMuted
 
     Row(
         modifier = Modifier
@@ -105,8 +119,8 @@ private fun TvRailItem(
             .animateContentSize()
             .clip(RoundedCornerShape(28.dp))
             .background(pillColor)
+            .border(1.5.dp, borderColor, RoundedCornerShape(28.dp))
             .onFocusChanged { onFocusChanged(it.isFocused) }
-            .tvFocusHighlight(isFocused, cornerRadius = 28.dp)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,

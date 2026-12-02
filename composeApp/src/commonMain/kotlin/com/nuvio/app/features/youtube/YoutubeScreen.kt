@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -57,6 +58,7 @@ import com.nuvio.app.core.ui.dismissNuvioBottomSheet
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
+import com.nuvio.app.core.ui.rememberIsAndroidTv
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
@@ -181,12 +183,31 @@ fun YoutubeScreen(
         }
     }
 
+    val isAndroidTv = rememberIsAndroidTv()
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val sectionPadding = homeSectionHorizontalPaddingForWidth(maxWidth.value)
         val posterCardStyle = rememberPosterCardStyleUiState()
         val continueWatchingLayout = rememberContinueWatchingLayout(maxWidth.value, posterCardStyle)
         val tokens = MaterialTheme.nuvio
         val nothingYet = youtubeSections.isEmpty() && continueWatchingItems.isEmpty()
+
+        val emitChannelSections: LazyListScope.() -> Unit = {
+            channelSections.forEach { section ->
+                item(key = "youtube_channels_${section.key}", contentType = "channels") {
+                    YoutubeChannelRow(
+                        section = section,
+                        sectionPadding = sectionPadding,
+                        onChannelClick = { meta -> onChannelClick?.invoke(meta) },
+                        onViewAllClick = if (section.canOpenCatalog(YOUTUBE_ROW_PREVIEW_LIMIT)) {
+                            onCatalogClick?.let { { it(section) } }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
+        }
 
         NuvioScreen(
             modifier = Modifier.fillMaxSize(),
@@ -203,20 +224,12 @@ fun YoutubeScreen(
                 )
             }
 
-            channelSections.forEach { section ->
-                item(key = "youtube_channels_${section.key}", contentType = "channels") {
-                    YoutubeChannelRow(
-                        section = section,
-                        sectionPadding = sectionPadding,
-                        onChannelClick = { meta -> onChannelClick?.invoke(meta) },
-                        onViewAllClick = if (section.canOpenCatalog(YOUTUBE_ROW_PREVIEW_LIMIT)) {
-                            onCatalogClick?.let { { it(section) } }
-                        } else {
-                            null
-                        },
-                    )
-                }
-            }
+            // Matches the official apps' own convention for this screen: the mobile app
+            // (phone/tablet layout here) puts channel circles right under the title, while
+            // the official TV app puts them at the bottom, under every video row - scanning a
+            // row of circles first thing after landing with the D-pad is a worse default than
+            // letting Continue Watching/videos take focus first on a 10-foot UI.
+            if (!isAndroidTv) emitChannelSections()
 
             if (continueWatchingPreferences.isVisible && continueWatchingItems.isNotEmpty()) {
                 item(key = "youtube_continue_watching", contentType = "continue_watching") {
@@ -262,6 +275,8 @@ fun YoutubeScreen(
                     )
                 }
             }
+
+            if (isAndroidTv) emitChannelSections()
 
             if (nothingYet && homeUiState.isLoading) {
                 items(count = 2, key = { "youtube_skeleton_$it" }, contentType = { "skeleton" }) {
