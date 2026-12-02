@@ -90,7 +90,9 @@ fun <T> NuvioShelfSection(
             )
         }
         LazyRow(
-            modifier = rowModifier.nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
+            modifier = rowModifier
+                .nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current)
+                .tvDpadHorizontalScrollAssist(state),
             state = state,
             contentPadding = rowContentPadding.withVerticalBar(),
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),

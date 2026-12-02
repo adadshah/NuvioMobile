@@ -47,6 +47,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,11 +86,20 @@ fun NuvioScreen(
 ) {
     val tokens = MaterialTheme.nuvio
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val isAndroidTv = rememberIsAndroidTv()
+    val initialFocusRequester = remember { FocusRequester() }
+    if (isAndroidTv) {
+        LaunchedEffect(Unit) {
+            runCatching { initialFocusRequester.requestFocus() }
+        }
+    }
     LazyColumn(
         state = listState,
         modifier = modifier
             .fillMaxSize()
-            .background(tokens.colors.background),
+            .background(tokens.colors.background)
+            .then(if (isAndroidTv) Modifier.focusRequester(initialFocusRequester) else Modifier)
+            .tvDpadVerticalScrollAssist(listState),
         contentPadding = PaddingValues(
             start = horizontalPadding,
             top = topPadding ?: tokens.spacing.screenTop + statusBarTop + nuvioPlatformExtraTopPadding,
