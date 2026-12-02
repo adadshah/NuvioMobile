@@ -48,7 +48,6 @@ private data class DiscoveryCapabilities(
 
 internal object ServerDiscoveryPolicy {
     private const val discoveryPath = "/.well-known/nuvio"
-    private const val canonicalOfficialBackend = "https://api.nuvio.tv"
     private val json = Json { ignoreUnknownKeys = true }
 
     fun discoveryUrl(input: String): String {
@@ -97,16 +96,6 @@ internal object ServerDiscoveryPolicy {
             isCustom = true,
             discoveryUrl = discoveryUrl,
         )
-    }
-
-    fun isOfficial(candidateUrl: String): Boolean =
-        matchesBackend(candidateUrl, SupabaseConfig.URL) ||
-            matchesBackend(candidateUrl, canonicalOfficialBackend)
-
-    private fun matchesBackend(candidateUrl: String, backendUrl: String): Boolean {
-        val candidate = runCatching { Url(candidateUrl) }.getOrNull() ?: return false
-        val backend = runCatching { Url(backendUrl) }.getOrNull() ?: return false
-        return candidate.host.equals(backend.host, ignoreCase = true) && candidate.port == backend.port
     }
 
     private fun normalizeBackendUrl(value: String): String {

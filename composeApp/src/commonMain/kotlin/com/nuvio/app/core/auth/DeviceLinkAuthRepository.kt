@@ -39,6 +39,7 @@ sealed interface DeviceLinkAuthState {
         val code: String,
         val verificationUrl: String,
         val isCompleting: Boolean = false,
+        val expiresAtMillis: Long? = null,
     ) : DeviceLinkAuthState
     data class Failed(val reason: DeviceLinkAuthFailure) : DeviceLinkAuthState
 }
@@ -74,11 +75,15 @@ object DeviceLinkAuthRepository {
                     nonce = nonce,
                     deviceName = currentDeviceClientMetadata().deviceName,
                 )
+                val expiresAtMillis = session.expiresAt?.let { raw ->
+                    runCatching { kotlin.time.Instant.parse(raw).toEpochMilliseconds() }.getOrNull()
+                }
                 _state.value = DeviceLinkAuthState.Waiting(
                     code = formatDeviceLinkCode(session.userCode),
                     verificationUrl = session.verificationUriComplete,
+                    expiresAtMillis = expiresAtMillis,
                 )
-                pollAndComplete(session, nonce)
+                pollAndComplete(session, nonce, expiresAtMillis)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: DeviceLinkAuthException) {
@@ -120,7 +125,7 @@ object DeviceLinkAuthRepository {
             ?: throw DeviceLinkAuthException(DeviceLinkAuthFailure.Start)
     }
 
-    private suspend fun pollAndComplete(session: DeviceLinkStartResponse, nonce: String) {
+    private suspend fun pollAndComplete(session: DeviceLinkStartResponse, nonce: String, expiresAtMillis: Long?) {
         var pollAttempts = 0
         var consecutiveFailures = 0
         val intervalMillis = session.pollIntervalSeconds.coerceIn(2, 10) * 1_000L
@@ -154,6 +159,7 @@ object DeviceLinkAuthRepository {
                         code = formatDeviceLinkCode(session.userCode),
                         verificationUrl = session.verificationUriComplete,
                         isCompleting = true,
+                        expiresAtMillis = expiresAtMillis,
                     )
                     completeSession(session.deviceCode, nonce)
                     return
@@ -209,6 +215,10 @@ private data class DeviceLinkStartResponse(
     @SerialName("user_code") val userCode: String,
     @SerialName("verification_uri_complete") val verificationUriComplete: String,
     @SerialName("poll_interval_seconds") val pollIntervalSeconds: Int = 3,
+    // Nullable because this fork's RPC may or may not return it - the official app's
+    // equivalent response does (an ISO-8601 timestamp), and this backend was built from the
+    // same schema family, so we read it opportunistically rather than assuming either way.
+    @SerialName("expires_at") val expiresAt: String? = null,
 )
 
 @Serializable

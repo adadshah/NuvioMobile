@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import nuvio.composeapp.generated.resources.compose_auth_link_sign_in
 import nuvio.composeapp.generated.resources.compose_auth_link_signing_in
 import nuvio.composeapp.generated.resources.compose_auth_link_try_again
 import nuvio.composeapp.generated.resources.compose_auth_link_waiting
+import nuvio.composeapp.generated.resources.compose_auth_tv_expires
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -87,6 +89,38 @@ internal fun DeviceLinkQrImage(content: String, modifier: Modifier = Modifier, q
             }
         }
     }
+}
+
+/**
+ * "Expires in MM:SS", ticking once a second. Only this small piece of text recomposes while it
+ * counts down - everything else around it (the QR image, the code) stays still.
+ */
+@Composable
+internal fun DeviceLinkExpiresText(expiresAtMillis: Long, scale: Float) {
+    val nowMillis by produceState(initialValue = kotlin.time.Clock.System.now().toEpochMilliseconds(), key1 = expiresAtMillis) {
+        while (true) {
+            value = kotlin.time.Clock.System.now().toEpochMilliseconds()
+            kotlinx.coroutines.delay(1_000)
+        }
+    }
+    val remainingMillis = (expiresAtMillis - nowMillis).coerceAtLeast(0L)
+    Text(
+        text = stringResource(Res.string.compose_auth_tv_expires, formatDeviceLinkDuration(remainingMillis)),
+        style = MaterialTheme.typography.bodyMedium.copy(
+            color = AuthTextSecondary,
+            fontSize = (13f * scale).sp,
+            lineHeight = (18f * scale).sp,
+        ),
+    )
+}
+
+private fun formatDeviceLinkDuration(millis: Long): String {
+    val totalSeconds = (millis / 1000).coerceAtLeast(0L)
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    val minutesText = if (minutes < 10) "0$minutes" else minutes.toString()
+    val secondsText = if (seconds < 10) "0$seconds" else seconds.toString()
+    return "$minutesText:$secondsText"
 }
 
 @Composable
@@ -172,6 +206,11 @@ internal fun DeviceLinkAuthSection(
                                 letterSpacing = (2.5f * scale).sp,
                             ),
                         )
+                    }
+
+                    if (state.expiresAtMillis != null && !state.isCompleting) {
+                        Spacer(modifier = Modifier.height(8.dp * scale))
+                        DeviceLinkExpiresText(expiresAtMillis = state.expiresAtMillis, scale = scale)
                     }
 
                     Spacer(modifier = Modifier.height(12.dp * scale))

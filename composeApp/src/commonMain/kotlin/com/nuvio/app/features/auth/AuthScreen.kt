@@ -41,8 +41,11 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.rememberIsAndroidTv
+import com.nuvio.app.core.ui.tvFocusHighlight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -110,7 +113,10 @@ import nuvio.composeapp.generated.resources.compose_auth_store_locally
 import nuvio.composeapp.generated.resources.compose_auth_tagline
 import nuvio.composeapp.generated.resources.compose_auth_terms_link
 import nuvio.composeapp.generated.resources.compose_auth_terms_prefix
+import nuvio.composeapp.generated.resources.compose_auth_tv_account_login
 import nuvio.composeapp.generated.resources.compose_auth_tv_code_label
+import nuvio.composeapp.generated.resources.compose_auth_tv_scan_instruction
+import nuvio.composeapp.generated.resources.compose_auth_tv_expires
 import nuvio.composeapp.generated.resources.compose_auth_tv_go_to_host
 import nuvio.composeapp.generated.resources.compose_auth_tv_qr_heading
 import nuvio.composeapp.generated.resources.compose_auth_tv_qr_subtitle
@@ -764,13 +770,25 @@ private fun TvQrAuthLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(Res.string.compose_auth_welcome_back),
+                    text = stringResource(Res.string.compose_auth_tv_account_login),
                     style = MaterialTheme.typography.headlineLarge.copy(
                         color = AuthTextPrimary,
                         fontSize = (30f * scale).sp,
                         lineHeight = (33f * scale).sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
+                )
+
+                Spacer(modifier = Modifier.height(12.dp * scale))
+
+                Text(
+                    text = stringResource(Res.string.compose_auth_tv_scan_instruction),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        color = AuthTextSecondary,
+                        fontSize = (15f * scale).sp,
+                        lineHeight = (21f * scale).sp,
+                    ),
+                    textAlign = TextAlign.Center,
                 )
 
                 Spacer(modifier = Modifier.height(28.dp * scale))
@@ -785,7 +803,7 @@ private fun TvQrAuthLayout(
                     is DeviceLinkAuthState.Waiting -> {
                         DeviceLinkQrImage(
                             content = deviceLinkAuthState.verificationUrl,
-                            qrSize = 220.dp * scale,
+                            qrSize = 206.dp * scale,
                         )
 
                         Spacer(modifier = Modifier.height(18.dp * scale))
@@ -826,6 +844,14 @@ private fun TvQrAuthLayout(
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = (1.5f * scale).sp,
                                 ),
+                            )
+                        }
+
+                        if (deviceLinkAuthState.expiresAtMillis != null && !deviceLinkAuthState.isCompleting) {
+                            Spacer(modifier = Modifier.height(10.dp * scale))
+                            DeviceLinkExpiresText(
+                                expiresAtMillis = deviceLinkAuthState.expiresAtMillis,
+                                scale = scale,
                             )
                         }
 
@@ -881,30 +907,57 @@ private fun TvQrAuthLayout(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text(
+                    TvQrTextLink(
                         text = stringResource(Res.string.compose_auth_tv_sign_in_email),
-                        modifier = Modifier.clickable(onClick = onShowEmailForm),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = AuthTextPrimary,
-                            fontSize = (14f * scale).sp,
-                            lineHeight = (20f * scale).sp,
-                            fontWeight = FontWeight.Medium,
-                        ),
+                        scale = scale,
+                        onClick = onShowEmailForm,
                     )
-                    Spacer(modifier = Modifier.width(24.dp * scale))
-                    Text(
+                    Spacer(modifier = Modifier.width(16.dp * scale))
+                    TvQrTextLink(
                         text = stringResource(Res.string.compose_auth_continue_without_account),
-                        modifier = Modifier.clickable(onClick = onContinueWithoutAccount),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = AuthTextSecondary,
-                            fontSize = (14f * scale).sp,
-                            lineHeight = (20f * scale).sp,
-                            fontWeight = FontWeight.Medium,
-                        ),
+                        scale = scale,
+                        onClick = onContinueWithoutAccount,
                     )
                 }
             }
         }
+    }
+}
+
+/**
+ * A text-only action with a real D-pad focus state - a pill that fills in white on focus,
+ * same language as every other focusable control on this screen. A plain Modifier.clickable
+ * Text has no visual focus state of its own, which is exactly the "where did my selection go"
+ * problem this whole TV pass keeps running into.
+ */
+@Composable
+private fun TvQrTextLink(
+    text: String,
+    scale: Float,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (focused) Color.White else Color.Transparent)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 14.dp * scale, vertical = 8.dp * scale),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = if (focused) Color.Black else AuthTextPrimary,
+                fontSize = (14f * scale).sp,
+                lineHeight = (20f * scale).sp,
+                fontWeight = FontWeight.Medium,
+            ),
+        )
     }
 }
 
@@ -1048,11 +1101,11 @@ private fun AuthForm(
             )
         }
 
-        if (isSignUp) {
+        if (isSignUp && com.nuvio.app.core.legal.LegalConfig.TERMS_URL.isNotBlank()) {
             Spacer(modifier = Modifier.height(14.dp * scale))
             AuthTermsAcknowledgement(
                 scale = scale,
-                onTermsClick = { uriHandler.openUri("https://nuvio.tv/terms") },
+                onTermsClick = { uriHandler.openUri(com.nuvio.app.core.legal.LegalConfig.TERMS_URL) },
             )
         }
 
@@ -1255,14 +1308,18 @@ internal fun AuthPrimaryButton(
     scale: Float,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
     Button(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(height),
+            .height(height)
+            .tvFocusHighlight(focused, color = AuthPrimaryButtonText, cornerRadius = 16.dp),
         enabled = enabled,
         shape = RoundedCornerShape(16.dp),
         contentPadding = PaddingValues(0.dp),
+        interactionSource = interactionSource,
         colors = ButtonDefaults.buttonColors(
             containerColor = AuthPrimaryButtonBackground,
             contentColor = AuthPrimaryButtonText,
@@ -1382,6 +1439,14 @@ internal fun AuthSecondaryButton(
     scale: Float,
     onClick: () -> Unit,
 ) {
+    // Matches the official app's own focus treatment for this exact control (Refresh QR /
+    // Continue without account): no scale, no glow ring - the whole pill fills solid white
+    // with black text on focus, same as androidx.tv.material3's
+    // ButtonDefaults.colors(focusedContainerColor = Color.White, focusedContentColor = Color.Black).
+    // That API isn't available to us here (Android-only, not a KMP artifact), so the focus
+    // state is tracked manually and the colors swapped by hand to the same effect.
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
     Button(
         onClick = onClick,
         modifier = Modifier
@@ -1391,9 +1456,10 @@ internal fun AuthSecondaryButton(
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, AuthSecondaryButtonBorder),
         contentPadding = PaddingValues(0.dp),
+        interactionSource = interactionSource,
         colors = ButtonDefaults.buttonColors(
-            containerColor = AuthSecondaryButtonBackground,
-            contentColor = AuthTextPrimary,
+            containerColor = if (focused) Color.White else AuthSecondaryButtonBackground,
+            contentColor = if (focused) Color.Black else AuthTextPrimary,
             disabledContainerColor = AuthSecondaryButtonBackground.copy(alpha = 0.45f),
             disabledContentColor = AuthTextPrimary.copy(alpha = 0.55f),
         ),

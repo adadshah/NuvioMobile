@@ -380,6 +380,9 @@
     <string name="compose_auth_tv_sign_in_email">Sign in with email</string>
     <string name="compose_auth_tv_go_to_host">Or go to %1$s and enter</string>
     <string name="compose_auth_tv_code_label">Code: %1$s</string>
+    <string name="compose_auth_tv_expires">Expires in %1$s</string>
+    <string name="compose_auth_tv_scan_instruction">Scan the QR code or enter the short code in your browser.</string>
+    <string name="compose_auth_tv_account_login">Account Login</string>
     <string name="server_menu_content_description">Server options</string>
     <string name="server_menu_official">Use official server</string>
     <string name="server_menu_custom">Connect to custom server</string>

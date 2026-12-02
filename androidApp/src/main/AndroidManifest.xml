@@ -30,9 +30,6 @@
         android:localeConfig="@xml/locale_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Moseyo">
-        <meta-data
-            android:name="io.sentry.auto-init"
-            android:value="false" />
 
         <activity
             android:exported="true"
