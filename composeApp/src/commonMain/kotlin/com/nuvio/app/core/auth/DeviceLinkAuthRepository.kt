@@ -52,7 +52,6 @@ enum class DeviceLinkAuthFailure {
 object DeviceLinkAuthRepository {
     private const val maxConsecutivePollFailures = 3
     private const val maxPollAttempts = 120
-    private const val officialLinkUrl = "https://nuvio.tv/link"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log = Logger.withTag("DeviceLinkAuthRepository")
     private val json = Json { ignoreUnknownKeys = true }
@@ -192,8 +191,11 @@ object DeviceLinkAuthRepository {
         }
     }
 
-    private fun ServerConfiguration.deviceLinkUrl(): String =
-        if (isCustom) "${backendUrl.trimEnd('/')}/link" else officialLinkUrl
+    // The verification page always lives on whatever backend is actually serving auth for this
+    // build - there's no separate "official" marketing domain to special-case here, so this
+    // must never be a literal nuvio.tv URL. A QR pointing anywhere else is a QR to someone
+    // else's server.
+    private fun ServerConfiguration.deviceLinkUrl(): String = "${backendUrl.trimEnd('/')}/link"
 }
 
 internal fun formatDeviceLinkCode(value: String): String {

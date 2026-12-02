@@ -203,6 +203,10 @@ fun AuthScreen(
     var passwordFieldBounds by remember { mutableStateOf<Rect?>(null) }
     var showServerSheet by rememberSaveable { mutableStateOf(false) }
     var showOfficialServerDialog by rememberSaveable { mutableStateOf(false) }
+    // TV leads with QR, full stop - no email/password fields on screen until the viewer
+    // explicitly asks for them via "Sign in with email". Toggled back to false whenever we
+    // leave sign-in (sign-up has no QR flow at all).
+    var tvShowEmailForm by rememberSaveable { mutableStateOf(false) }
 
     fun submitAuth() {
         if (email.isBlank() || password.length < 6 || isLoading) return
@@ -219,6 +223,7 @@ fun AuthScreen(
     fun toggleAuthMode() {
         DeviceLinkAuthRepository.cancel()
         isSignUp = !isSignUp
+        tvShowEmailForm = false
         AuthRepository.clearError()
     }
 
@@ -236,10 +241,11 @@ fun AuthScreen(
     // means someone with only a remote in hand (no keyboard) has no idea the QR option even
     // exists. Hisense's TV app leads with the QR; match that by starting the link flow the
     // moment the screen appears, same as pressing "Sign In with Link" would.
-    LaunchedEffect(isAndroidTv, serverConnectionState.activeServer.capabilities.tvLogin, isSignUp) {
+    LaunchedEffect(isAndroidTv, serverConnectionState.activeServer.capabilities.tvLogin, isSignUp, tvShowEmailForm) {
         if (
             isAndroidTv &&
             !isSignUp &&
+            !tvShowEmailForm &&
             serverConnectionState.activeServer.capabilities.tvLogin &&
             DeviceLinkAuthRepository.state.value == DeviceLinkAuthState.Idle
         ) {
@@ -295,6 +301,29 @@ fun AuthScreen(
                     val formHorizontalPadding = (formPaneWidth * 0.14f).coerceIn(48.dp, 96.dp)
                     val formMetrics = largeAuthFormMetrics(largeScale)
 
+                    if (isAndroidTv && !isSignUp && !tvShowEmailForm) {
+                        TvQrAuthLayout(
+                            modifier = Modifier.fillMaxSize(),
+                            deviceLinkAuthState = deviceLinkAuthState,
+                            backendUrl = serverConnectionState.activeServer.backendUrl,
+                            formPaneWidth = if (compactLargeScreen) 460.dp else formPaneWidth,
+                            brandHorizontalPadding = brandHorizontalPadding,
+                            formHorizontalPadding = formHorizontalPadding,
+                            scale = largeScale,
+                            onRefreshQr = {
+                                DeviceLinkAuthRepository.cancel()
+                                DeviceLinkAuthRepository.start()
+                            },
+                            onShowEmailForm = {
+                                DeviceLinkAuthRepository.cancel()
+                                tvShowEmailForm = true
+                            },
+                            onContinueWithoutAccount = {
+                                DeviceLinkAuthRepository.cancel()
+                                AuthRepository.signInAnonymously()
+                            },
+                        )
+                    } else {
                     AuthLargeLayout(
                         modifier = Modifier.fillMaxSize(),
                         isSignUp = isSignUp,
@@ -331,6 +360,7 @@ fun AuthScreen(
                         onEmailBoundsChange = { emailFieldBounds = it },
                         onPasswordBoundsChange = { passwordFieldBounds = it },
                     )
+                    }
                 } else {
                     AuthMobileLayout(
                         isSignUp = isSignUp,
@@ -641,6 +671,228 @@ private fun AuthLargeLayout(
                     onEmailBoundsChange = onEmailBoundsChange,
                     onPasswordBoundsChange = onPasswordBoundsChange,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * TV's sign-in screen, full stop: on a remote, nobody is typing a password, so there is no
+ * email/password form here at all until someone deliberately asks for one via "Sign in with
+ * email." Same two-pane shell as [AuthLargeLayout] (brand column + a card on the right), but the
+ * card only ever shows the device-link QR and its state.
+ */
+@Composable
+private fun TvQrAuthLayout(
+    modifier: Modifier = Modifier,
+    deviceLinkAuthState: DeviceLinkAuthState,
+    backendUrl: String,
+    formPaneWidth: Dp,
+    brandHorizontalPadding: Dp,
+    formHorizontalPadding: Dp,
+    scale: Float,
+    onRefreshQr: () -> Unit,
+    onShowEmailForm: () -> Unit,
+    onContinueWithoutAccount: () -> Unit,
+) {
+    Row(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(horizontal = brandHorizontalPadding),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start,
+        ) {
+            AppBrandWordmark(
+                contentDescription = null,
+                modifier = Modifier.height(60.dp * scale),
+            )
+            Spacer(modifier = Modifier.height(32.dp * scale))
+            Text(
+                text = stringResource(Res.string.compose_auth_tv_qr_heading),
+                modifier = Modifier.widthIn(max = 440.dp * scale),
+                style = MaterialTheme.typography.displayLarge.copy(
+                    color = AuthTextPrimary,
+                    fontSize = (40f * scale).sp,
+                    lineHeight = (45f * scale).sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+            )
+            Spacer(modifier = Modifier.height(18.dp * scale))
+            Text(
+                text = stringResource(Res.string.compose_auth_tv_qr_subtitle),
+                modifier = Modifier.widthIn(max = 400.dp * scale),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    color = AuthTextSecondary,
+                    fontSize = (17f * scale).sp,
+                    lineHeight = (26f * scale).sp,
+                    fontWeight = FontWeight.Normal,
+                ),
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .width(formPaneWidth)
+                .fillMaxHeight()
+                .background(AuthPaneBackground)
+                .drawBehind {
+                    drawLine(
+                        color = AuthPaneBorder,
+                        start = Offset(0f, 0f),
+                        end = Offset(0f, size.height),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = formHorizontalPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(Res.string.compose_auth_welcome_back),
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        color = AuthTextPrimary,
+                        fontSize = (30f * scale).sp,
+                        lineHeight = (33f * scale).sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                )
+
+                Spacer(modifier = Modifier.height(28.dp * scale))
+
+                when (deviceLinkAuthState) {
+                    DeviceLinkAuthState.Idle, DeviceLinkAuthState.Starting -> {
+                        NuvioLoadingIndicator(
+                            modifier = Modifier.size(32.dp * scale),
+                            color = AuthTextPrimary,
+                        )
+                    }
+                    is DeviceLinkAuthState.Waiting -> {
+                        DeviceLinkQrImage(
+                            content = deviceLinkAuthState.verificationUrl,
+                            qrSize = 220.dp * scale,
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp * scale))
+
+                        val manualHost = remember(backendUrl) {
+                            backendUrl.substringAfter("://").trimEnd('/')
+                        }
+                        Text(
+                            text = stringResource(Res.string.compose_auth_tv_go_to_host, manualHost),
+                            modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = AuthTextSecondary,
+                                fontSize = (13f * scale).sp,
+                                lineHeight = (18f * scale).sp,
+                            ),
+                            textAlign = TextAlign.Center,
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp * scale))
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(AuthFieldBackground)
+                                .border(1.dp, AuthFieldBorder, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    Res.string.compose_auth_tv_code_label,
+                                    deviceLinkAuthState.code,
+                                ),
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    color = AuthTextPrimary,
+                                    fontSize = (18f * scale).sp,
+                                    lineHeight = (24f * scale).sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (1.5f * scale).sp,
+                                ),
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp * scale))
+
+                        Text(
+                            text = if (deviceLinkAuthState.isCompleting) {
+                                stringResource(Res.string.compose_auth_link_signing_in)
+                            } else {
+                                stringResource(Res.string.compose_auth_link_waiting)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = AuthTextSecondary,
+                                fontSize = (13f * scale).sp,
+                                lineHeight = (18f * scale).sp,
+                            ),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    is DeviceLinkAuthState.Failed -> {
+                        Text(
+                            text = when (deviceLinkAuthState.reason) {
+                                com.nuvio.app.core.auth.DeviceLinkAuthFailure.Expired -> {
+                                    stringResource(Res.string.compose_auth_link_code_expired)
+                                }
+                                else -> stringResource(Res.string.compose_auth_link_failed)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = (13f * scale).sp,
+                                lineHeight = (18f * scale).sp,
+                            ),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(28.dp * scale))
+
+                AuthSecondaryButton(
+                    text = stringResource(Res.string.compose_auth_tv_refresh_qr),
+                    enabled = true,
+                    height = 52.dp * scale,
+                    scale = scale,
+                    onClick = onRefreshQr,
+                )
+
+                Spacer(modifier = Modifier.height(10.dp * scale))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.compose_auth_tv_sign_in_email),
+                        modifier = Modifier.clickable(onClick = onShowEmailForm),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = AuthTextPrimary,
+                            fontSize = (14f * scale).sp,
+                            lineHeight = (20f * scale).sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                    )
+                    Spacer(modifier = Modifier.width(24.dp * scale))
+                    Text(
+                        text = stringResource(Res.string.compose_auth_continue_without_account),
+                        modifier = Modifier.clickable(onClick = onContinueWithoutAccount),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = AuthTextSecondary,
+                            fontSize = (14f * scale).sp,
+                            lineHeight = (20f * scale).sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                    )
+                }
             }
         }
     }

@@ -374,6 +374,12 @@
     <string name="compose_auth_terms_prefix">By signing up, I agree to the</string>
     <string name="compose_auth_terms_link">Terms</string>
     <string name="compose_auth_welcome_back">Welcome Back</string>
+    <string name="compose_auth_tv_qr_heading">Sign In With QR</string>
+    <string name="compose_auth_tv_qr_subtitle">Use your phone to sign in with email/password. TV stays QR-only for faster login.</string>
+    <string name="compose_auth_tv_refresh_qr">Refresh QR</string>
+    <string name="compose_auth_tv_sign_in_email">Sign in with email</string>
+    <string name="compose_auth_tv_go_to_host">Or go to %1$s and enter</string>
+    <string name="compose_auth_tv_code_label">Code: %1$s</string>
     <string name="server_menu_content_description">Server options</string>
     <string name="server_menu_official">Use official server</string>
     <string name="server_menu_custom">Connect to custom server</string>

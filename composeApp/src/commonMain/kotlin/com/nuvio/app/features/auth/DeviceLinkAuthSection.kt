@@ -54,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  * which is why the TV-side layout below shows this alongside the manual fallback text.
  */
 @Composable
-private fun DeviceLinkQrImage(content: String, modifier: Modifier = Modifier) {
+internal fun DeviceLinkQrImage(content: String, modifier: Modifier = Modifier, qrSize: Dp = 176.dp) {
     val qrCode = remember(content) {
         runCatching { QrCode.encodeText(content, QrCode.Ecc.MEDIUM) }.getOrNull()
     }
@@ -65,7 +65,7 @@ private fun DeviceLinkQrImage(content: String, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         if (qrCode != null) {
-            Canvas(modifier = Modifier.size(176.dp)) {
+            Canvas(modifier = Modifier.size(qrSize)) {
                 val moduleCount = qrCode.size
                 if (moduleCount > 0) {
                     val moduleSize = this.size.minDimension / moduleCount
