@@ -433,6 +433,13 @@ kotlin {
                 implementation(libs.androidx.appcompat)
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.androidx.core.splashscreen)
+                // Real Compose-for-TV framework (Android-only, hence here in androidMain and
+                // not commonMain) for the dedicated com.nuvio.app.tv package - native D-pad
+                // focus handling, focusedContainerColor/focusedScale/focusedBorder, and
+                // scroll-into-view-on-focus, instead of hand-matching that behavior per
+                // composable in shared code.
+                implementation(libs.androidx.tv.foundation)
+                implementation(libs.androidx.tv.material)
                 implementation(libs.androidx.work.runtime)
                 implementation(libs.coil.gif)
                 implementation("androidx.recyclerview:recyclerview:1.4.0")
