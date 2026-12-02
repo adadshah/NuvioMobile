@@ -822,6 +822,21 @@
     <string name="settings_custom_poster_screen_library">Library</string>
     <string name="settings_custom_poster_screen_search">Search</string>
     <string name="settings_custom_poster_screen_details">Details Screen</string>
+    <!-- Poster Badges (self-hosted poster-badges worker) -->
+    <string name="settings_poster_badges_title">POSTER BADGES (SELF-HOSTED)</string>
+    <string name="settings_poster_badges_description">Bake a status ribbon (New/In cinema/Coming back/...) and a genre+rating caption onto posters, rendered by your own poster-badges worker. Enabling this fills in the custom poster source above - don\'t edit both at once.</string>
+    <string name="settings_poster_badges_enabled">Enabled</string>
+    <string name="settings_poster_badges_base_url_label">Worker base URL</string>
+    <string name="settings_poster_badges_base_url_placeholder">https://posters.yourdomain.com</string>
+    <string name="settings_poster_badges_language">Caption language</string>
+    <string name="settings_poster_badges_language_ar">Arabic</string>
+    <string name="settings_poster_badges_language_en">English</string>
+    <string name="settings_poster_badges_show_status">Status ribbon</string>
+    <string name="settings_poster_badges_show_genre">Genre</string>
+    <string name="settings_poster_badges_show_rating">Rating</string>
+    <string name="settings_poster_badges_test">Test</string>
+    <string name="settings_poster_badges_test_hint">Renders a sample poster (Interstellar) with your current settings, straight from your worker.</string>
+    <string name="settings_poster_badges_test_failed">Couldn\'t load a preview - check the base URL and that the worker is deployed.</string>
     <string name="settings_show_secret">Show value</string>
     <string name="settings_continue_watching_resume_prompt_description">Show a popup to continue where you left off when opening the app after leaving from the player.</string>
     <string name="settings_continue_watching_resume_prompt_title">Resume prompt on launch</string>

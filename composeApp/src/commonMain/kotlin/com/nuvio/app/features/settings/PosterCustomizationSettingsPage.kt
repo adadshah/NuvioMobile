@@ -269,6 +269,149 @@ internal fun LazyListScope.posterCustomizationSettingsContent(
         }
     }
     item {
+        com.nuvio.app.core.poster.PosterBadgesSettingsRepository.ensureLoaded()
+        val badgesEnabled by com.nuvio.app.core.poster.PosterBadgesSettingsRepository.enabled.collectAsState()
+        val badgesBaseUrl by com.nuvio.app.core.poster.PosterBadgesSettingsRepository.baseUrl.collectAsState()
+        val badgesLang by com.nuvio.app.core.poster.PosterBadgesSettingsRepository.lang.collectAsState()
+        val badgesShowStatus by com.nuvio.app.core.poster.PosterBadgesSettingsRepository.showStatus.collectAsState()
+        val badgesShowGenre by com.nuvio.app.core.poster.PosterBadgesSettingsRepository.showGenre.collectAsState()
+        val badgesShowRating by com.nuvio.app.core.poster.PosterBadgesSettingsRepository.showRating.collectAsState()
+        var editingBaseUrl by rememberSaveable(badgesBaseUrl) { mutableStateOf(badgesBaseUrl) }
+        var showTestPreview by rememberSaveable { mutableStateOf(false) }
+        var testPreviewFailed by rememberSaveable { mutableStateOf(false) }
+
+        SettingsSection(
+            title = stringResource(Res.string.settings_poster_badges_title),
+            isTablet = isTablet,
+        ) {
+            SettingsGroup(isTablet = isTablet) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.settings_poster_badges_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    PosterToggleRow(
+                        title = stringResource(Res.string.settings_poster_badges_enabled),
+                        checked = badgesEnabled,
+                        onCheckedChange = { com.nuvio.app.core.poster.PosterBadgesSettingsRepository.setEnabled(it) },
+                    )
+                    if (badgesEnabled) {
+                        Text(
+                            text = stringResource(Res.string.settings_poster_badges_base_url_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        OutlinedTextField(
+                            value = editingBaseUrl,
+                            onValueChange = { editingBaseUrl = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = {
+                                Text(
+                                    text = stringResource(Res.string.settings_poster_badges_base_url_placeholder),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            ),
+                            singleLine = true,
+                            trailingIcon = {
+                                if (editingBaseUrl.trim() != badgesBaseUrl) {
+                                    Button(onClick = {
+                                        com.nuvio.app.core.poster.PosterBadgesSettingsRepository.setBaseUrl(editingBaseUrl)
+                                    }) {
+                                        Text(text = stringResource(Res.string.settings_custom_poster_save))
+                                    }
+                                }
+                            },
+                        )
+                        Text(
+                            text = stringResource(Res.string.settings_poster_badges_language),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                "ar" to stringResource(Res.string.settings_poster_badges_language_ar),
+                                "en" to stringResource(Res.string.settings_poster_badges_language_en),
+                            ).forEach { (code, label) ->
+                                FilterChip(
+                                    selected = badgesLang == code,
+                                    onClick = { com.nuvio.app.core.poster.PosterBadgesSettingsRepository.setLang(code) },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                        PosterToggleRow(
+                            title = stringResource(Res.string.settings_poster_badges_show_status),
+                            checked = badgesShowStatus,
+                            onCheckedChange = { com.nuvio.app.core.poster.PosterBadgesSettingsRepository.setShowStatus(it) },
+                        )
+                        PosterToggleRow(
+                            title = stringResource(Res.string.settings_poster_badges_show_genre),
+                            checked = badgesShowGenre,
+                            onCheckedChange = { com.nuvio.app.core.poster.PosterBadgesSettingsRepository.setShowGenre(it) },
+                        )
+                        PosterToggleRow(
+                            title = stringResource(Res.string.settings_poster_badges_show_rating),
+                            checked = badgesShowRating,
+                            onCheckedChange = { com.nuvio.app.core.poster.PosterBadgesSettingsRepository.setShowRating(it) },
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(Res.string.settings_poster_badges_test_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(
+                            onClick = {
+                                testPreviewFailed = false
+                                showTestPreview = true
+                            },
+                            enabled = badgesBaseUrl.isNotBlank(),
+                        ) {
+                            Text(text = stringResource(Res.string.settings_poster_badges_test))
+                        }
+                        if (showTestPreview) {
+                            val testUrl = remember(badgesBaseUrl, badgesLang, badgesShowStatus, badgesShowGenre, badgesShowRating) {
+                                com.nuvio.app.core.poster.PosterBadgesSettingsRepository.buildTestUrl(
+                                    baseUrl = badgesBaseUrl,
+                                    lang = badgesLang,
+                                    showStatus = badgesShowStatus,
+                                    showGenre = badgesShowGenre,
+                                    showRating = badgesShowRating,
+                                )
+                            }
+                            if (testUrl != null) {
+                                coil3.compose.AsyncImage(
+                                    model = testUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .width(160.dp)
+                                        .aspectRatio(2f / 3f)
+                                        .clip(RoundedCornerShape(12.dp)),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    onError = { testPreviewFailed = true },
+                                )
+                            }
+                            if (testPreviewFailed) {
+                                Text(
+                                    text = stringResource(Res.string.settings_poster_badges_test_failed),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    item {
         CardDepthStyleRepository.ensureLoaded()
         val cardDepthState by CardDepthStyleRepository.uiState.collectAsState()
         SettingsSection(
