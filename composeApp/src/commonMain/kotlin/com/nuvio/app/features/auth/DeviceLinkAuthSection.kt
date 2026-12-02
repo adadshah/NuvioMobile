@@ -71,7 +71,7 @@ private fun DeviceLinkQrImage(content: String, modifier: Modifier = Modifier) {
                     val moduleSize = this.size.minDimension / moduleCount
                     for (y in 0 until moduleCount) {
                         for (x in 0 until moduleCount) {
-                            if (qrCode.getModule(x, y)) {
+                            if (qrCode[x, y]) {
                                 drawRect(
                                     color = Color.Black,
                                     topLeft = androidx.compose.ui.geometry.Offset(
