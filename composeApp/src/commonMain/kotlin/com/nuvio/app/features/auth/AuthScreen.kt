@@ -110,7 +110,17 @@ import nuvio.composeapp.generated.resources.compose_auth_store_locally
 import nuvio.composeapp.generated.resources.compose_auth_tagline
 import nuvio.composeapp.generated.resources.compose_auth_terms_link
 import nuvio.composeapp.generated.resources.compose_auth_terms_prefix
+import nuvio.composeapp.generated.resources.compose_auth_tv_code_label
+import nuvio.composeapp.generated.resources.compose_auth_tv_go_to_host
+import nuvio.composeapp.generated.resources.compose_auth_tv_qr_heading
+import nuvio.composeapp.generated.resources.compose_auth_tv_qr_subtitle
+import nuvio.composeapp.generated.resources.compose_auth_tv_refresh_qr
+import nuvio.composeapp.generated.resources.compose_auth_tv_sign_in_email
 import nuvio.composeapp.generated.resources.compose_auth_welcome_back
+import nuvio.composeapp.generated.resources.compose_auth_link_code_expired
+import nuvio.composeapp.generated.resources.compose_auth_link_failed
+import nuvio.composeapp.generated.resources.compose_auth_link_signing_in
+import nuvio.composeapp.generated.resources.compose_auth_link_waiting
 import org.jetbrains.compose.resources.stringResource
 
 internal val AuthTextPrimary = Color(0xFFF5F7F8)
