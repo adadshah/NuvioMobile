@@ -11,6 +11,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,13 +41,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.DialogSurface
+import com.nuvio.app.core.ui.rememberIsAndroidTv
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
@@ -65,12 +76,87 @@ fun PinEntryDialog(
     var isVerifying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val isAndroidTv = rememberIsAndroidTv()
+
+    fun submitDigit(digit: String) {
+        if (pin.length < 4 && !isVerifying) {
+            error = null
+            pin += digit
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if (pin.length == 4) {
+                isVerifying = true
+                scope.launch {
+                    val result = onVerify(pin)
+                    if (result.unlocked) {
+                        onVerified?.invoke(pin)
+                    } else {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        error = result.message ?: if (result.retryAfterSeconds > 0) {
+                            getString(
+                                Res.string.pin_locked_try_again,
+                                result.retryAfterSeconds,
+                            )
+                        } else {
+                            getString(Res.string.pin_incorrect)
+                        }
+                        pin = ""
+                    }
+                    isVerifying = false
+                }
+            }
+        }
+    }
+
+    fun removeDigit() {
+        if (pin.isNotEmpty() && !isVerifying) {
+            pin = pin.dropLast(1)
+            error = null
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
 
     DialogSurface(
         onDismissRequest = onDismiss,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                // A TV remote's own number pad (when it has one) sends plain digit key events -
+                // previously this dialog only worked by D-pad-navigating to each button one at a
+                // time, since nothing here listened for raw digit keys at all.
+                .then(
+                    if (isAndroidTv) {
+                        Modifier.onKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                            val digit = when (event.key) {
+                                Key.Zero, Key.NumPad0 -> "0"
+                                Key.One, Key.NumPad1 -> "1"
+                                Key.Two, Key.NumPad2 -> "2"
+                                Key.Three, Key.NumPad3 -> "3"
+                                Key.Four, Key.NumPad4 -> "4"
+                                Key.Five, Key.NumPad5 -> "5"
+                                Key.Six, Key.NumPad6 -> "6"
+                                Key.Seven, Key.NumPad7 -> "7"
+                                Key.Eight, Key.NumPad8 -> "8"
+                                Key.Nine, Key.NumPad9 -> "9"
+                                else -> null
+                            }
+                            when {
+                                digit != null -> {
+                                    submitDigit(digit)
+                                    true
+                                }
+                                event.key == Key.Backspace || event.key == Key.Delete -> {
+                                    removeDigit()
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -113,41 +199,8 @@ fun PinEntryDialog(
             Spacer(modifier = Modifier.height(28.dp))
 
             PinKeypad(
-                onDigit = { digit ->
-                    if (pin.length < 4 && !isVerifying) {
-                        error = null
-                        pin += digit
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        if (pin.length == 4) {
-                            isVerifying = true
-                            scope.launch {
-                                val result = onVerify(pin)
-                                if (result.unlocked) {
-                                    onVerified?.invoke(pin)
-                                } else {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    error = result.message ?: if (result.retryAfterSeconds > 0) {
-                                        getString(
-                                            Res.string.pin_locked_try_again,
-                                            result.retryAfterSeconds,
-                                        )
-                                    } else {
-                                        getString(Res.string.pin_incorrect)
-                                    }
-                                    pin = ""
-                                }
-                                isVerifying = false
-                            }
-                        }
-                    }
-                },
-                onBackspace = {
-                    if (pin.isNotEmpty() && !isVerifying) {
-                        pin = pin.dropLast(1)
-                        error = null
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                },
+                onDigit = ::submitDigit,
+                onBackspace = ::removeDigit,
             )
 
             if (onForgotPin != null) {
@@ -213,6 +266,13 @@ private fun PinKeypad(
         listOf("7", "8", "9"),
         listOf("", "0", "⌫"),
     )
+    val isAndroidTv = rememberIsAndroidTv()
+    val firstKeyFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(isAndroidTv) {
+        if (isAndroidTv) {
+            runCatching { firstKeyFocusRequester.requestFocus() }
+        }
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -226,13 +286,9 @@ private fun PinKeypad(
                     when (key) {
                         "" -> Spacer(modifier = Modifier.size(64.dp))
                         "⌫" -> {
-                            Box(
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .clickable(onClick = onBackspace),
-                                contentAlignment = Alignment.Center,
+                            PinKeypadButton(
+                                onClick = onBackspace,
+                                modifier = Modifier.size(64.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.Backspace,
@@ -243,13 +299,11 @@ private fun PinKeypad(
                             }
                         }
                         else -> {
-                            Box(
+                            PinKeypadButton(
+                                onClick = { onDigit(key) },
                                 modifier = Modifier
                                     .size(64.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .clickable { onDigit(key) },
-                                contentAlignment = Alignment.Center,
+                                    .then(if (key == "1") Modifier.focusRequester(firstKeyFocusRequester) else Modifier),
                             ) {
                                 Text(
                                     text = key,
@@ -263,5 +317,31 @@ private fun PinKeypad(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PinKeypadButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            // Previously these keys had no focus indication at all - a remote cursor moving
+            // across the keypad was invisible, the same bug reported on the profile circles.
+            .then(if (isFocused) Modifier.border(2.dp, Color.White, CircleShape) else Modifier)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }

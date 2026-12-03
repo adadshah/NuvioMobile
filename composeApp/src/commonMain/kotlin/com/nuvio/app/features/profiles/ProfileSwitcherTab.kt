@@ -77,6 +77,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.rememberIsAndroidTv
 import dev.chrisbanes.haze.HazeState
 import com.nuvio.app.isIos
 import kotlinx.coroutines.delay
@@ -110,6 +111,7 @@ fun ProfileSwitcherTab(
 
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
+    val isAndroidTv = rememberIsAndroidTv()
 
     var showPopup by remember { mutableStateOf(false) }
     // Keep popup composed while exit animation plays
@@ -218,7 +220,20 @@ fun ProfileSwitcherTab(
             .clickable(
                 interactionSource = triggerInteractionSource,
                 indication = null,
-                onClick = onClick,
+                onClick = {
+                    // On TV there's no long-press+drag gesture available from a remote (that's
+                    // how this popup opens on touch, below), so a plain click/OK press here must
+                    // open the profile switcher directly instead of running the passed onClick
+                    // (which just navigates to the Settings tab) - otherwise this avatar was
+                    // unreachable as a profile switcher from a remote at all.
+                    if (isAndroidTv && profiles.isNotEmpty()) {
+                        profileBubbleBounds.clear()
+                        dragTargetProfileIndex = null
+                        showPopup = true
+                    } else {
+                        onClick()
+                    }
+                },
             )
             .pointerInput(profiles, activeProfile?.profileIndex) {
                 detectDragGesturesAfterLongPress(

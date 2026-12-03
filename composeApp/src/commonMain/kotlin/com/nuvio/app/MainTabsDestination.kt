@@ -46,6 +46,7 @@ import nuvio.composeapp.generated.resources.compose_nav_home
 import nuvio.composeapp.generated.resources.compose_nav_library
 import nuvio.composeapp.generated.resources.compose_nav_profile
 import nuvio.composeapp.generated.resources.compose_nav_search
+import nuvio.composeapp.generated.resources.compose_settings_page_root
 import nuvio.composeapp.generated.resources.sidebar_library
 import nuvio.composeapp.generated.resources.sidebar_search
 import org.jetbrains.compose.resources.stringResource
@@ -128,8 +129,11 @@ internal fun MainTabsDestination(
 
         // On TV the rail mirrors the Hisense/webOS layout: five plain icons (no avatar baked
         // into one of them) in the rail, with the profile avatar floating on its own in the
-        // top-left corner instead - see the floating ProfileSwitcherTab below.
-        val tvSettingsLabel = stringResource(Res.string.compose_nav_profile)
+        // top-left corner instead - see the floating ProfileSwitcherTab below. This rail item
+        // only ever opens the Settings tab (it has no profile-switching behavior of its own -
+        // that lives on the floating avatar), so it's labeled "Settings" here rather than
+        // reusing the "Profile" string, which would be misleading.
+        val tvSettingsLabel = stringResource(Res.string.compose_settings_page_root)
         val tvNavigationItems = floatingNavigationItems.dropLast(1) + FloatingNavigationItem(
             selected = selectedTab == AppScreenTab.Settings,
             onClick = { onTabSelected(AppScreenTab.Settings) },

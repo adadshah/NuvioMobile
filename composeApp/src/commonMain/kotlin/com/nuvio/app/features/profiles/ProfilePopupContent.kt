@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -87,6 +92,15 @@ internal fun ProfilePopupContent(
     val dismissPopup by rememberUpdatedState(onDismissRequest)
     var panelBounds by remember { mutableStateOf(Rect.Zero) }
     val items: List<NuvioProfile?> = if (profiles.size < MAX_PROFILES) profiles + listOf(null) else profiles
+    // So a TV remote has somewhere to land the instant this popup opens, instead of the
+    // highlight staying invisible until the person presses a direction first (the bug reported
+    // on the profile-select screen) - focus the active profile's bubble as soon as it's shown.
+    val initialFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(pinProfile) {
+        if (pinProfile == null) {
+            runCatching { initialFocusRequester.requestFocus() }
+        }
+    }
     BoxWithConstraints(modifier.widthIn(max = 336.dp)) {
         val availableWidth = (maxWidth - 32.dp).coerceAtLeast(0.dp)
         val preferredColumns = if (items.size == 4) 2 else items.size.coerceAtMost(3)
@@ -159,9 +173,11 @@ internal fun ProfilePopupContent(
                                                     ?: stringResource(Res.string.compose_profile_add_profile),
                                                 isActive = isActive,
                                                 isHovered = isHovered,
-                                                modifier = Modifier.weight(1f).onGloballyPositioned { coordinates ->
-                                                    if (profile != null) onBoundsChanged(profile.profileIndex, coordinates.boundsOnScreen())
-                                                },
+                                                modifier = Modifier.weight(1f)
+                                                    .onGloballyPositioned { coordinates ->
+                                                        if (profile != null) onBoundsChanged(profile.profileIndex, coordinates.boundsOnScreen())
+                                                    }
+                                                    .then(if (isActive) Modifier.focusRequester(initialFocusRequester) else Modifier),
                                                 onClick = { if (profile != null) onProfileSelected(profile) else onAddProfileRequested() },
                                             ) {
                                                 if (profile == null) {
@@ -211,12 +227,18 @@ private fun ProfilePopupItem(
     avatar: @Composable () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    val scale by animateFloatAsState(if (isHovered) 1.04f else 1f, tween(90), label = "profile_hover")
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (isHovered || isFocused) 1.04f else 1f, tween(90), label = "profile_hover")
     Column(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(tokens.shapes.compactCard)
-            .background(if (isHovered) tokens.colors.accent.copy(alpha = 0.14f) else Color.Transparent)
-            .selectable(selected = isActive, onClick = onClick)
+            .background(if (isHovered || isFocused) tokens.colors.accent.copy(alpha = 0.14f) else Color.Transparent)
+            // Visible focus ring for a remote - without this, a TV user has no way to tell which
+            // bubble the D-pad selection currently sits on until they move it (same bug reported
+            // on the profile-select screen).
+            .then(if (isFocused) Modifier.border(2.dp, Color.White, tokens.shapes.compactCard) else Modifier)
+            .selectable(selected = isActive, onClick = onClick, interactionSource = interactionSource, indication = null)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

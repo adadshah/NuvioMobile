@@ -50,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -190,6 +192,19 @@ fun ProfileSelectionScreen(
                 val profiles = profileState.profiles
                 val items = profiles.size + if (isEditMode && profiles.size < MAX_PROFILES) 1 else 0
 
+                // So a TV remote lands on a profile circle the instant this screen appears,
+                // rather than wherever Compose's default focus search happens to pick (which
+                // was "Manage Profiles" below the circles, requiring an extra press of Up just
+                // to reach the row of avatars).
+                val avatarFocusRequesters = remember(profiles.size) { List(profiles.size) { FocusRequester() } }
+                LaunchedEffect(profiles.size, activeProfileIndex) {
+                    if (profiles.isNotEmpty()) {
+                        val targetIndex = profiles.indexOfFirst { it.profileIndex == activeProfileIndex }
+                            .let { if (it >= 0) it else 0 }
+                        runCatching { avatarFocusRequesters[targetIndex].requestFocus() }
+                    }
+                }
+
                 if (isTabletLayout) {
                     Box(
                         modifier = Modifier.fillMaxWidth(),
@@ -212,6 +227,7 @@ fun ProfileSelectionScreen(
                                         onClick = {
                                             onProfileClick(profile)
                                         },
+                                        focusRequester = avatarFocusRequesters.getOrNull(currentIndex),
                                     )
                                 } else {
                                     AddProfileCard(
@@ -248,6 +264,7 @@ fun ProfileSelectionScreen(
                                                 onClick = {
                                                     onProfileClick(profile)
                                                 },
+                                                focusRequester = avatarFocusRequesters.getOrNull(currentIndex),
                                             )
                                         } else {
                                             AddProfileCard(
@@ -270,6 +287,8 @@ fun ProfileSelectionScreen(
 
                 Spacer(modifier = Modifier.height(if (isTabletLayout) 28.dp else 48.dp))
 
+                val manageInteractionSource = remember { MutableInteractionSource() }
+                val manageIsFocused by manageInteractionSource.collectIsFocusedAsState()
                 Box(
                     modifier = Modifier
                         .graphicsLayer { alpha = manageAlpha.value }
@@ -279,12 +298,20 @@ fun ProfileSelectionScreen(
                             else Color.Transparent,
                         )
                         .border(
-                            width = 1.dp,
-                            color = if (isEditMode) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                            width = if (manageIsFocused) 2.dp else 1.dp,
+                            // Same white ring the avatar circles use on focus - previously this
+                            // button only darkened its background on focus, which read as
+                            // "nothing is highlighted" on a TV.
+                            color = if (manageIsFocused) Color.White
+                            else if (isEditMode) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                             shape = RoundedCornerShape(24.dp),
                         )
-                        .clickable(enabled = interactionEnabled) { isEditMode = !isEditMode }
+                        .clickable(
+                            enabled = interactionEnabled,
+                            interactionSource = manageInteractionSource,
+                            indication = null,
+                        ) { isEditMode = !isEditMode }
                         .padding(horizontal = 24.dp, vertical = 10.dp),
                 ) {
                     Text(
@@ -339,6 +366,7 @@ private fun ProfileAvatarCard(
     animDelay: Int,
     enabled: Boolean,
     onClick: () -> Unit,
+    focusRequester: FocusRequester? = null,
 ) {
     val avatarColor = remember(profile.avatarColorHex) {
         parseHexColor(profile.avatarColorHex)
@@ -378,6 +406,7 @@ private fun ProfileAvatarCard(
                 translationY = animOffset.value
             }
             .clip(RoundedCornerShape(20.dp))
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,

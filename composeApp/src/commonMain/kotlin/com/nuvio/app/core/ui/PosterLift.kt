@@ -83,8 +83,15 @@ internal fun Modifier.posterCardClickable(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
-    LaunchedEffect(isFocused, bringIntoViewRequester) {
-        if (isFocused) bringIntoViewRequester.bringIntoView()
+    val isAndroidTv = rememberIsAndroidTv()
+    LaunchedEffect(isFocused, bringIntoViewRequester, isAndroidTv) {
+        // On TV, tvDpadScrollAssist already owns scrolling the row deliberately (it only
+        // scrolls when a D-pad press can't move focus any further). Also firing this generic
+        // bringIntoView() on every focus change made it fight that scroll with its own
+        // independent correction, and the two settling against each other is the row-wide
+        // "shaking" reported after landing on a card - so skip it on TV and leave scrolling
+        // to tvDpadScrollAssist alone.
+        if (isFocused && !isAndroidTv) bringIntoViewRequester.bringIntoView()
     }
     val posterModifier = Modifier
         .bringIntoViewRequester(bringIntoViewRequester)
