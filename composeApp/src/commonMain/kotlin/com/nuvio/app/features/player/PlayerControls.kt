@@ -2,9 +2,12 @@ package com.nuvio.app.features.player
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -78,6 +84,8 @@ import com.nuvio.app.core.ui.accentBrush
 import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.gradientMask
 import com.nuvio.app.core.ui.nuvioTypeScale
+import com.nuvio.app.core.ui.rememberIsAndroidTv
+import com.nuvio.app.core.ui.tvFocusHighlight
 import com.nuvio.app.features.streams.StreamBadge
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -652,11 +660,29 @@ internal fun PlayPauseControlButton(
     val playPausePainter = appIconPainter(
         if (isPlaying) AppIconResource.PlayerPause else AppIconResource.PlayerPlay,
     )
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val isAndroidTv = rememberIsAndroidTv()
+    val focusRequester = remember { FocusRequester() }
+    // The one anchor a TV remote can reliably land on the instant the control bar appears -
+    // without this nothing here requested focus at all, so a D-pad press had nowhere
+    // consistent to go even once it could reach this bar.
+    LaunchedEffect(isAndroidTv) {
+        if (isAndroidTv) {
+            runCatching { focusRequester.requestFocus() }
+        }
+    }
 
     Box(
         modifier = Modifier
             .clip(CircleShape)
-            .clickable(onClick = onClick)
+            .then(if (isAndroidTv) Modifier.focusRequester(focusRequester) else Modifier)
+            .tvFocusHighlight(isFocused)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = if (isAndroidTv) null else LocalIndication.current,
+                onClick = onClick,
+            )
             .padding(metrics.playButtonPadding),
         contentAlignment = Alignment.Center,
     ) {

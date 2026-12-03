@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.core.ui.LocalFold
+import com.nuvio.app.core.ui.rememberIsAndroidTv
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.formatP2pMegabytes
@@ -142,6 +143,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     val videoModifier = if (fold != null) Modifier.fillMaxWidth().height(fold.top) else Modifier.fillMaxSize()
     val panelModifier = if (fold != null) Modifier.fillMaxSize().padding(top = fold.bottom) else Modifier.fillMaxSize()
     val playbackGesturesEnabled = initialLoadCompleted && errorMessage == null
+    val isAndroidTv = rememberIsAndroidTv()
     val keyFocusRequester = remember { FocusRequester() }
     LaunchedEffect(keyFocusRequester) {
         keyFocusRequester.requestFocus()
@@ -157,15 +159,48 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             .onSizeChanged { layoutSize = it }
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || playerControlsLocked) return@onKeyEvent false
-                when {
-                    event.key == Key.Spacebar -> togglePlayback()
-                    event.key == Key.DirectionLeft && playbackGesturesEnabled -> seekBy(-10_000L)
-                    event.key == Key.DirectionRight && playbackGesturesEnabled -> seekBy(10_000L)
-                    event.key == Key.DirectionUp -> changeVolumeBy(PlayerKeyVolumeStep)
-                    event.key == Key.DirectionDown -> changeVolumeBy(-PlayerKeyVolumeStep)
-                    else -> return@onKeyEvent false
+                if (isAndroidTv) {
+                    // Matches the official Nuvio TV app's remote mapping: Up/Down never touch
+                    // volume (the remote's hardware volume keys already do that at the OS
+                    // level, same as every other app) - they show the control bar when it's
+                    // hidden. Once it's visible, Up/Down/Left/Right are left unconsumed
+                    // (return false) so Compose's own focus navigation can move the D-pad onto
+                    // the progress bar and buttons - previously this handler swallowed Up/Down
+                    // as volume unconditionally, so the control bar was never reachable at all.
+                    when {
+                        event.key == Key.DirectionUp || event.key == Key.DirectionDown -> {
+                            if (!controlsVisible) {
+                                controlsVisible = true
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        (event.key == Key.DirectionLeft || event.key == Key.DirectionRight) && playbackGesturesEnabled -> {
+                            if (!controlsVisible) {
+                                seekBy(if (event.key == Key.DirectionLeft) -10_000L else 10_000L)
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) && !controlsVisible -> {
+                            togglePlayback()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    when {
+                        event.key == Key.Spacebar -> togglePlayback()
+                        event.key == Key.DirectionLeft && playbackGesturesEnabled -> seekBy(-10_000L)
+                        event.key == Key.DirectionRight && playbackGesturesEnabled -> seekBy(10_000L)
+                        event.key == Key.DirectionUp -> changeVolumeBy(PlayerKeyVolumeStep)
+                        event.key == Key.DirectionDown -> changeVolumeBy(-PlayerKeyVolumeStep)
+                        else -> return@onKeyEvent false
+                    }
+                    true
                 }
-                true
             }
             .focusRequester(keyFocusRequester)
             .focusable()
