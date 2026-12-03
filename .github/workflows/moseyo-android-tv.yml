@@ -1,0 +1,177 @@
+name: Moseyo Android TV build
+
+# Builds the :androidTvApp module - the same composeApp code as the phone app
+# (androidApp), packaged under its own applicationId (com.moseyo.tv, app name
+# "Moseyo TV") so it installs and updates completely independently of the
+# phone app (com.moseyo.app). Not to be confused with moseyo-androidtv.yml,
+# which builds the separate Hisense/VIDAA web-shell app (moseyo-androidtv/).
+# Manual only: Actions -> "Moseyo Android TV build" -> Run.
+#
+# Uses the same signing/backend secrets as moseyo-android.yml (see that
+# workflow's header for the one-time setup list).
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub release (otherwise only a build artifact)
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: moseyo-android-tv-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build signed Moseyo TV APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GRADLE_OPTS: -Dfile.encoding=UTF-8
+      RELEASE_PROPERTIES_BASE64: ${{ secrets.NUVIO_LOCAL_PROPERTIES_BASE64 }}
+      KEYSTORE_BASE64: ${{ secrets.MOSEYO_ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.MOSEYO_ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.MOSEYO_ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.MOSEYO_ANDROID_KEY_PASSWORD }}
+      TMDB_KEY: ${{ secrets.MOSEYO_TMDB_API_KEY }}
+      TRAKT_KEY: ${{ secrets.MOSEYO_TRAKT_CLIENT_ID }}
+      SIMKL_KEY: ${{ secrets.MOSEYO_SIMKL_CLIENT_ID }}
+      MDBLIST_KEY: ${{ secrets.MOSEYO_MDBLIST_CLIENT_ID }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Check signing secrets
+        run: |
+          missing=()
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [[ -n "${!name}" ]] || missing+=("MOSEYO_ANDROID_${name}")
+          done
+          if (( ${#missing[@]} > 0 )); then
+            echo "Missing signing secrets: ${missing[*]}" >&2
+            echo "Add them under Settings -> Secrets and variables -> Actions (see moseyo-android.yml's header)." >&2
+            exit 1
+          fi
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Configure runtime properties
+        run: |
+          if [[ -n "${RELEASE_PROPERTIES_BASE64}" ]]; then
+            printf '%s' "${RELEASE_PROPERTIES_BASE64}" | base64 --decode > local.properties
+          else
+            : > local.properties
+          fi
+          # Same backend override as the phone build: the self-hosted MOSEYO backend.
+          sed -i -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE|NUVIO_RELEASE_STORE_PASSWORD|NUVIO_RELEASE_KEY_ALIAS|NUVIO_RELEASE_KEY_PASSWORD|NUVIO_SUPABASE_URL|NUVIO_SUPABASE_ANON_KEY|NUVIO_SUPABASE_FALLBACK_URL)[[:space:]]*=/d' local.properties
+          keystore_path="${RUNNER_TEMP}/moseyo-release.jks"
+          printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${keystore_path}"
+          # Same keystore sanity-check as moseyo-android.yml: fail here with a clear message
+          # instead of a cryptic Gradle KeytoolException if the secret got corrupted in transit.
+          actual_sha256="$(sha256sum "${keystore_path}" | cut -d' ' -f1)"
+          expected_sha256="8f49216f57be76fb714e5202655a8816dc7bddd0a72b72d8a4c73aa267aefada"
+          actual_size="$(wc -c < "${keystore_path}")"
+          if [[ "${actual_sha256}" != "${expected_sha256}" ]]; then
+            echo "::error::MOSEYO_ANDROID_KEYSTORE_BASE64 decoded to the wrong file (sha256 ${actual_sha256}, ${actual_size} bytes; expected ${expected_sha256}, 2728 bytes). Re-copy the ENTIRE contents of moseyo-android.keystore.base64 and replace the secret." >&2
+            exit 1
+          fi
+          {
+            echo ""
+            echo "NUVIO_SUPABASE_URL=https://moseyo-backend.kidsafe.workers.dev"
+            echo "NUVIO_SUPABASE_ANON_KEY=sb_publishable_jiyuD2hOQV9wUIv22753ew_v9yvN9Cb"
+            echo "NUVIO_SUPABASE_FALLBACK_URL="
+            echo "NUVIO_RELEASE_STORE_FILE=${keystore_path}"
+            echo "NUVIO_RELEASE_STORE_PASSWORD=${KEYSTORE_PASSWORD}"
+            echo "NUVIO_RELEASE_KEY_ALIAS=${KEY_ALIAS}"
+            echo "NUVIO_RELEASE_KEY_PASSWORD=${KEY_PASSWORD}"
+          } >> local.properties
+          if [[ -n "${TMDB_KEY}" ]]; then
+            sed -i -E '/^[[:space:]]*TMDB_API_KEY[[:space:]]*=/d' local.properties
+            echo "TMDB_API_KEY=${TMDB_KEY}" >> local.properties
+          fi
+          if [[ -n "${TRAKT_KEY}" ]]; then
+            sed -i -E '/^[[:space:]]*TRAKT_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "TRAKT_CLIENT_ID=${TRAKT_KEY}" >> local.properties
+          fi
+          if [[ -n "${SIMKL_KEY}" ]]; then
+            sed -i -E '/^[[:space:]]*SIMKL_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "SIMKL_CLIENT_ID=${SIMKL_KEY}" >> local.properties
+          fi
+          if [[ -n "${MDBLIST_KEY}" ]]; then
+            sed -i -E '/^[[:space:]]*MDBLIST_CLIENT_ID[[:space:]]*=/d' local.properties
+            echo "MDBLIST_CLIENT_ID=${MDBLIST_KEY}" >> local.properties
+          fi
+
+      - name: Read version
+        id: version
+        run: |
+          name="$(sed -n -E 's/^MARKETING_VERSION[[:space:]]*=[[:space:]]*//p' iosApp/Configuration/Version.xcconfig | tr -d '[:space:]')"
+          code="$(sed -n -E 's/^CURRENT_PROJECT_VERSION[[:space:]]*=[[:space:]]*//p' iosApp/Configuration/Version.xcconfig | tr -d '[:space:]')"
+          echo "name=${name}" >> "${GITHUB_OUTPUT}"
+          echo "code=${code}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build full release APK
+        # Same CI-safe memory overrides as moseyo-android.yml - gradle.properties is sized for
+        # Sattar's own PC, not the shared GitHub runner.
+        run: >
+          ./gradlew :androidTvApp:assembleFullRelease
+          -Pnuvio.app.versionName="${{ steps.version.outputs.name }}"
+          -Dorg.gradle.jvmargs="-Xmx5120m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          -Pkotlin.daemon.jvmargs="-Xmx3072m"
+          -Porg.gradle.workers.max=2
+          --stacktrace
+
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          apk="$(find androidTvApp/build/outputs/apk/full/release -maxdepth 1 -name '*.apk' | head -1)"
+          if [[ -z "${apk}" ]]; then
+            echo "::error::No APK found under androidTvApp/build/outputs/apk/full/release" >&2
+            exit 1
+          fi
+          cp "${apk}" "out/Moseyo-TV-${{ steps.version.outputs.name }}.apk"
+          ls -l out
+          {
+            echo "## Moseyo TV ${{ steps.version.outputs.name }} (build ${{ steps.version.outputs.code }})"
+            echo
+            echo "A single APK, works on any Android TV/Google TV device. Installs as its own app (com.moseyo.tv), separate from the phone app."
+            echo
+            (cd out && sha256sum *.apk) | sed 's/^/    /'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: moseyo-android-tv-${{ steps.version.outputs.name }}-${{ github.run_number }}
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          tag="android-tv-${VERSION}-b${CODE}"
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            tag="${tag}-r${GITHUB_RUN_NUMBER}"
+          fi
+          gh release create "${tag}" out/*.apk \
+            --target "${GITHUB_SHA}" \
+            --title "Moseyo for Android TV ${VERSION} (build ${CODE})" \
+            --notes "Moseyo for Android TV / Google TV, same composeApp codebase as the phone app's ${VERSION} build ${CODE}, packaged as its own app (com.moseyo.tv) so it won't overwrite the phone install. Built from ${GITHUB_SHA}."
