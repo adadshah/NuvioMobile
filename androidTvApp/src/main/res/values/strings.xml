@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overrides composeApp's shared app_name just for this module, so this package shows up
+         on the TV home screen as "Moseyo TV" - distinct from the phone app's "Moseyo" - even
+         though both share the rest of their strings/resources from composeApp. -->
+    <string name="app_name" translatable="false">Moseyo TV</string>
+</resources>
