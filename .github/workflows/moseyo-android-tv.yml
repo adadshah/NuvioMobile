@@ -126,10 +126,11 @@ jobs:
       - name: Build full release APK
         # Same CI-safe memory overrides as moseyo-android.yml - gradle.properties is sized for
         # Sattar's own PC, not the shared GitHub runner.
-        # --no-build-cache: a prior CI run's cached compose-resources task output was served as
-        # "up to date" for a commit that added new string resources (settings_poster_badges_*),
-        # producing "Unresolved reference" compile errors against a stale generated Res class.
-        # Skipping the build cache for this run forces every resource/compile task to run fresh.
+        # --no-build-cache and --no-configuration-cache: two prior runs produced "Unresolved
+        # reference" errors for settings_poster_badges_* (added in a pre-existing commit) against
+        # what looks like a stale generated Res class. --no-build-cache alone didn't fix it, so
+        # this also disables the configuration cache (gradle.properties turns it on repo-wide),
+        # which is a separate mechanism that can carry stale plugin-generated state across runs.
         run: >
           ./gradlew :androidTvApp:assembleFullRelease
           -Pnuvio.app.versionName="${{ steps.version.outputs.name }}"
@@ -137,6 +138,7 @@ jobs:
           -Pkotlin.daemon.jvmargs="-Xmx3072m"
           -Porg.gradle.workers.max=2
           --no-build-cache
+          --no-configuration-cache
           --stacktrace
 
       - name: Name the APK
