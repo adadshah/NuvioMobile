@@ -12,9 +12,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +74,8 @@ import com.nuvio.app.core.ui.backdropControlColor
 import com.nuvio.app.core.ui.nuvioCardDepth
 import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
 import com.nuvio.app.core.ui.posterCardClickable
+import com.nuvio.app.core.ui.rememberIsAndroidTv
+import com.nuvio.app.core.ui.tvFocusHighlight
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.EpisodeRatingsVisibility
 import com.nuvio.app.features.details.MetaEpisodeCardStyle
@@ -465,6 +470,9 @@ private fun SeasonViewModeToggle(
     onClick: () -> Unit,
 ) {
     val isPosters = mode == SeasonViewMode.Posters
+    val isAndroidTv = rememberIsAndroidTv()
+    val toggleInteractionSource = remember { MutableInteractionSource() }
+    val toggleIsFocused by toggleInteractionSource.collectIsFocusedAsState()
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
@@ -474,7 +482,12 @@ private fun SeasonViewModeToggle(
                 color = Color.White.copy(alpha = 0.2f),
                 shape = RoundedCornerShape(8.dp),
             )
-            .clickable(onClick = onClick)
+            .then(if (isAndroidTv) Modifier.tvFocusHighlight(toggleIsFocused, cornerRadius = 8.dp) else Modifier)
+            .clickable(
+                interactionSource = toggleInteractionSource,
+                indication = if (isAndroidTv) null else LocalIndication.current,
+                onClick = onClick,
+            )
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -528,6 +541,9 @@ private fun SeasonTextChipScrollRow(
     ) {
         items(seasons, key = { season -> season }) { season ->
             val isSelected = season == currentSeason
+            val isAndroidTv = rememberIsAndroidTv()
+            val chipInteractionSource = remember { MutableInteractionSource() }
+            val chipIsFocused by chipInteractionSource.collectIsFocusedAsState()
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(sizing.seasonChipRadius))
@@ -538,7 +554,10 @@ private fun SeasonTextChipScrollRow(
                             Color.Transparent
                         },
                     )
+                    .then(if (isAndroidTv) Modifier.tvFocusHighlight(chipIsFocused, cornerRadius = sizing.seasonChipRadius) else Modifier)
                     .combinedClickable(
+                        interactionSource = chipInteractionSource,
+                        indication = if (isAndroidTv) null else LocalIndication.current,
                         onClick = { onSelect(season) },
                         onLongClick = onLongPress?.let { handler -> { handler(season) } },
                     )
@@ -637,10 +656,16 @@ private fun SeasonPosterButton(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
+    val isAndroidTv = rememberIsAndroidTv()
+    val posterInteractionSource = remember { MutableInteractionSource() }
+    val posterIsFocused by posterInteractionSource.collectIsFocusedAsState()
     Column(
         modifier = Modifier
             .width(sizing.seasonPosterWidth)
+            .then(if (isAndroidTv) Modifier.tvFocusHighlight(posterIsFocused, cornerRadius = sizing.seasonPosterRadius) else Modifier)
             .combinedClickable(
+                interactionSource = posterInteractionSource,
+                indication = if (isAndroidTv) null else LocalIndication.current,
                 onClick = onClick,
                 onLongClick = onLongClick,
             ),
@@ -1204,6 +1229,9 @@ private fun EpisodeListCard(
             ?.let(::formatEpisodeRating)
     }
     val formattedDate = remember(video.released) { video.released?.let { formatReleaseDateForDisplay(it) } }
+    val isAndroidTv = rememberIsAndroidTv()
+    val episodeInteractionSource = remember { MutableInteractionSource() }
+    val episodeIsFocused by episodeInteractionSource.collectIsFocusedAsState()
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -1215,8 +1243,11 @@ private fun EpisodeListCard(
                 color = Color.White.copy(alpha = 0.1f),
                 shape = cardShape,
             )
+            .then(if (isAndroidTv) Modifier.tvFocusHighlight(episodeIsFocused, cornerRadius = cornerRadius) else Modifier)
             .combinedClickable(
                 enabled = onClick != null || onLongPress != null,
+                interactionSource = episodeInteractionSource,
+                indication = if (isAndroidTv) null else LocalIndication.current,
                 onClick = { onClick?.invoke() },
                 onLongClick = onLongPress,
             ),

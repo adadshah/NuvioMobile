@@ -5,7 +5,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -34,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +45,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -52,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.backdropControlColor
+import com.nuvio.app.core.ui.rememberIsAndroidTv
+import com.nuvio.app.core.ui.tvFocusHighlight
 import com.nuvio.app.features.details.YoutubeBlockInfo
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.youtube.YoutubeHiddenVideos
@@ -95,6 +103,15 @@ fun DetailActionButtons(
     val iconButtonSize = buttonHeight
     val playShape = RoundedCornerShape(40.dp)
     val hapticFeedback = LocalHapticFeedback.current
+    val isAndroidTv = rememberIsAndroidTv()
+    val playFocusRequester = remember { FocusRequester() }
+    val playInteractionSource = remember { MutableInteractionSource() }
+    val playIsFocused by playInteractionSource.collectIsFocusedAsState()
+    LaunchedEffect(isAndroidTv) {
+        if (isAndroidTv) {
+            runCatching { playFocusRequester.requestFocus() }
+        }
+    }
     var actionsExpanded by remember { mutableStateOf(false) }
     val menuProgress by animateFloatAsState(
         targetValue = if (actionsExpanded) 1f else 0f,
@@ -119,7 +136,8 @@ fun DetailActionButtons(
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(buttonHeight),
+                    .height(buttonHeight)
+                    .then(if (isAndroidTv) Modifier.tvFocusHighlight(playIsFocused, cornerRadius = 40.dp) else Modifier),
                 shape = playShape,
                 color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
@@ -127,8 +145,11 @@ fun DetailActionButtons(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (isAndroidTv) Modifier.focusRequester(playFocusRequester) else Modifier)
                         .combinedClickable(
                             enabled = playEnabled,
+                            interactionSource = playInteractionSource,
+                            indication = if (isAndroidTv) null else LocalIndication.current,
                             onClick = {
                                 onPlayClick()
                             },
@@ -214,8 +235,12 @@ fun DetailActionButtons(
             }
 
             if (hasSecondaryActions) {
+                val moreInteractionSource = remember { MutableInteractionSource() }
+                val moreIsFocused by moreInteractionSource.collectIsFocusedAsState()
                 Surface(
-                    modifier = Modifier.size(iconButtonSize),
+                    modifier = Modifier
+                        .size(iconButtonSize)
+                        .then(if (isAndroidTv) Modifier.tvFocusHighlight(moreIsFocused, cornerRadius = iconButtonSize / 2) else Modifier),
                     shape = CircleShape,
                     color = if (actionsExpanded) {
                         MaterialTheme.colorScheme.onBackground
@@ -231,7 +256,11 @@ fun DetailActionButtons(
                     Box(
                         modifier = Modifier
                             .size(iconButtonSize)
-                            .clickable(role = Role.Button) {
+                            .clickable(
+                                interactionSource = moreInteractionSource,
+                                indication = if (isAndroidTv) null else LocalIndication.current,
+                                role = Role.Button,
+                            ) {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 actionsExpanded = !actionsExpanded
                             },
@@ -390,12 +419,17 @@ private fun DetailIconAction(
     size: Dp,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val isAndroidTv = rememberIsAndroidTv()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
     Surface(
-        modifier = modifier.graphicsLayer {
-            alpha = progress
-            scaleX = 0.86f + (0.14f * progress)
-            scaleY = 0.86f + (0.14f * progress)
-        },
+        modifier = modifier
+            .graphicsLayer {
+                alpha = progress
+                scaleX = 0.86f + (0.14f * progress)
+                scaleY = 0.86f + (0.14f * progress)
+            }
+            .then(if (isAndroidTv) Modifier.tvFocusHighlight(isFocused, cornerRadius = size / 2) else Modifier),
         shape = CircleShape,
         color = if (active) {
             MaterialTheme.colorScheme.onBackground
@@ -413,6 +447,8 @@ private fun DetailIconAction(
             modifier = Modifier
                 .size(size)
                 .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = if (isAndroidTv) null else LocalIndication.current,
                     onClick = onClick,
                     onLongClick = onLongClick,
                     role = Role.Button,
