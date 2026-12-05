@@ -135,6 +135,7 @@ fun NuvioPosterCard(
     isWatched: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    badgesUrl: String? = null,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
     val tokens = MaterialTheme.nuvio
@@ -243,6 +244,11 @@ fun NuvioPosterCard(
                         )
                     }
                 }
+            }
+
+            // Moseyo poster badges over the untouched poster (see PosterBadgesOverlay).
+            if (shape == NuvioPosterShape.Poster && imageUrl != null) {
+                com.nuvio.app.core.poster.PosterBadgesOverlay(badgesUrl = badgesUrl, cardWidth = cardWidth)
             }
 
             NuvioPosterWatchedOverlay(isWatched = isWatched)

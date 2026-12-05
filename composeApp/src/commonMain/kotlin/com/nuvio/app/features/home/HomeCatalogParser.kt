@@ -62,6 +62,7 @@ internal object HomeCatalogParser {
                     landscapePoster = landscapePoster,
                     runtime = meta.string("runtime")?.trim()?.takeIf { it.isNotBlank() },
                     status = meta.string("status")?.trim()?.takeIf { it.isNotBlank() },
+                    badgesUrl = meta.string("moseyoBadges")?.trim()?.takeIf { it.startsWith("https://") },
                 )
                 if (seenKeys.add(item.stableKey())) {
                     add(item)

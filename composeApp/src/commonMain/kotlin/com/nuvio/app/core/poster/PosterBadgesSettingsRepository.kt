@@ -129,19 +129,34 @@ object PosterBadgesSettingsRepository {
         return CustomPosterUrlResolver.resolve(pattern, ids, type = "movie")
     }
 
+    /**
+     * Overlay mode: the app draws the badges over the normal poster (PosterBadgesOverlay) from
+     * the worker's small /badges JSON, instead of loading a server-rendered PNG per title - the
+     * slow part. So this no longer writes an image pattern; a pattern this page wrote earlier
+     * (pointing at the worker's /poster/ PNGs) is cleared, anything else is left alone.
+     */
     private fun applyPattern() {
-        val state = this
-        if (state._enabled.value) {
-            val pattern = buildPattern(
-                baseUrl = state._baseUrl.value,
-                lang = state._lang.value,
-                showStatus = state._showStatus.value,
-                showGenre = state._showGenre.value,
-                showRating = state._showRating.value,
-            )
-            CustomPosterUrlRepository.setPattern(pattern.orEmpty())
-        } else {
+        val current = CustomPosterUrlRepository.pattern.value
+        if (current.contains("/poster/{id_type}/")) {
             CustomPosterUrlRepository.clearPattern()
         }
     }
+
+    /** The badges JSON URL for an imdb title when this page's badges are on, else null. */
+    fun badgesUrlFor(id: String, type: String): String? {
+        ensureLoaded()
+        if (!_enabled.value) return null
+        val base = _baseUrl.value.trim().trimEnd('/')
+        if (base.isBlank() || !IMDB_ID.matches(id)) return null
+        val badges = listOfNotNull(
+            "status".takeIf { _showStatus.value },
+            "genre".takeIf { _showGenre.value },
+            "rating".takeIf { _showRating.value },
+        )
+        if (badges.isEmpty()) return null
+        val kind = if (type.equals("movie", ignoreCase = true)) "movie" else "series"
+        return "$base/badges/imdb/$kind/$id.json?lang=${_lang.value}&badges=${badges.joinToString(",")}"
+    }
+
+    private val IMDB_ID = Regex("^tt\\d+$")
 }

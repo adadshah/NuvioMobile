@@ -27,6 +27,8 @@ data class MetaPreview(
     val ageRating: String? = null,
     val language: String? = null,
     val externalRatings: List<MetaExternalRating> = emptyList(),
+    /** Moseyo overlay badges JSON (status / genre / rating) drawn over the poster by the app. */
+    val badgesUrl: String? = null,
 )
 
 fun MetaPreview.stableKey(): String = "$type:$id"

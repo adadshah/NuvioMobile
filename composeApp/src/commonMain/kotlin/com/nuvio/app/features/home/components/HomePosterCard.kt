@@ -45,6 +45,11 @@ fun HomePosterCard(
         isWatched = isWatched,
         onClick = onClick,
         onLongClick = onLongClick,
+        badgesUrl = if (isLandscapeMode) {
+            null
+        } else {
+            item.badgesUrl ?: com.nuvio.app.core.poster.PosterBadgesSettingsRepository.badgesUrlFor(item.id, item.type)
+        },
     )
 }
 
