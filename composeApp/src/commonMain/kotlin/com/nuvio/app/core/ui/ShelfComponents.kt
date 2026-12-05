@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.poster.PosterBadgesOverlay
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.home_view_all
 import nuvio.composeapp.generated.resources.poster_logo_content_description
@@ -248,7 +249,7 @@ fun NuvioPosterCard(
 
             // Moseyo poster badges over the untouched poster (see PosterBadgesOverlay).
             if (shape == NuvioPosterShape.Poster && imageUrl != null) {
-                com.nuvio.app.core.poster.PosterBadgesOverlay(badgesUrl = badgesUrl, cardWidth = cardWidth)
+                PosterBadgesOverlay(badgesUrl = badgesUrl, cardWidth = cardWidth)
             }
 
             NuvioPosterWatchedOverlay(isWatched = isWatched)
