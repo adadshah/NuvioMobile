@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -27,6 +28,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.features.addons.httpGetText
 import kotlinx.coroutines.CompletableDeferred
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.badge_oswald_medium
+import nuvio.composeapp.generated.resources.badge_quattrocento_regular
+import org.jetbrains.compose.resources.Font
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -48,6 +53,9 @@ import kotlin.math.roundToInt
  *
  * Sizes follow the card width the way the 500px render did (status 34px, caption 32px), plus
  * 1dp for the status and 0.5dp for the caption; the ribbon background is half as opaque.
+ * Dec 6: the status sits flush with the poster's top edge in Oswald Medium, all caps; the caption
+ * uses Quattrocento; both 0.5dp bigger again. Arabic badges keep the system font (neither
+ * typeface has Arabic letters).
  */
 @Composable
 fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
@@ -59,27 +67,32 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
     val data = badges ?: return
     if (data.isEmpty) return
 
+    val statusFont = FontFamily(Font(Res.font.badge_oswald_medium, FontWeight.Medium))
+    val captionFont = FontFamily(Font(Res.font.badge_quattrocento_regular, FontWeight.Normal))
     val density = LocalDensity.current
-    val statusSize = with(density) { (cardWidth * (34f / 500f) + 1.dp).toSp() }
-    val captionSize = with(density) { (cardWidth * (32f / 500f) + 0.5.dp).toSp() }
+    val statusSize = with(density) { (cardWidth * (34f / 500f) + 1.5.dp).toSp() }
+    val captionSize = with(density) { (cardWidth * (32f / 500f) + 1.dp).toSp() }
     val direction = if (data.rtl) TextDirection.Rtl else TextDirection.Ltr
 
     data.status?.let { status ->
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = cardWidth * (16f / 500f))
                 .fillMaxWidth(0.75f)
-                .background(Color(0x690A0A0C), RoundedCornerShape(cardWidth * (8f / 500f)))
+                .background(
+                    Color(0x690A0A0C),
+                    RoundedCornerShape(bottomStart = cardWidth * (8f / 500f), bottomEnd = cardWidth * (8f / 500f)),
+                )
                 .padding(horizontal = cardWidth * (12f / 500f), vertical = cardWidth * (16f / 500f)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = status,
+                text = if (data.rtl) status else status.uppercase(),
                 style = TextStyle(
                     color = Color(0xFFF5F5F0),
                     fontSize = statusSize,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = if (data.rtl) null else statusFont,
+                    fontWeight = if (data.rtl) FontWeight.Bold else FontWeight.Medium,
                     textAlign = TextAlign.Center,
                     textDirection = direction,
                 ),
@@ -109,7 +122,8 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
                 style = TextStyle(
                     color = Color.White,
                     fontSize = captionSize,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = if (data.rtl) null else captionFont,
+                    fontWeight = if (data.rtl) FontWeight.Bold else FontWeight.Normal,
                     textDirection = direction,
                 ),
                 maxLines = 1,
