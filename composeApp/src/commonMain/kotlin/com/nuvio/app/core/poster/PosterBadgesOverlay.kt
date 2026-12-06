@@ -34,6 +34,7 @@ import com.nuvio.app.features.addons.httpGetText
 import kotlinx.coroutines.CompletableDeferred
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.badge_oswald_medium
+import nuvio.composeapp.generated.resources.badge_oswald_regular
 import nuvio.composeapp.generated.resources.badge_quattrocento_regular
 import org.jetbrains.compose.resources.Font
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,7 +83,13 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
     val st = style.status
     val cp = style.caption
     val statusFont = FontFamily(Font(Res.font.badge_oswald_medium, FontWeight.Medium))
-    val captionFont = FontFamily(Font(Res.font.badge_quattrocento_regular, FontWeight.Normal))
+    val captionSerif = FontFamily(Font(Res.font.badge_quattrocento_regular, FontWeight.Normal))
+    val captionSans = FontFamily(Font(Res.font.badge_oswald_regular, FontWeight.Normal))
+    val captionFont: FontFamily? = when {
+        cp.font.equals("quattrocento", ignoreCase = true) -> captionSerif
+        cp.font.equals("system", ignoreCase = true) -> null
+        else -> captionSans
+    }
     val density = LocalDensity.current
     val statusSize = with(density) { (cardWidth * st.size + st.plus.dp).toSp() }
     val captionSize = with(density) { (cardWidth * cp.size + cp.plus.dp).toSp() }
@@ -104,7 +111,12 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
                         bottomEnd = corner,
                     ),
                 )
-                .padding(horizontal = cardWidth * st.padH, vertical = cardWidth * st.padV),
+                .padding(
+                    start = cardWidth * st.padH,
+                    end = cardWidth * st.padH,
+                    top = cardWidth * (if (st.padTop >= 0f) st.padTop else st.padV),
+                    bottom = cardWidth * (if (st.padBottom >= 0f) st.padBottom else st.padV),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             BadgeText(
@@ -143,10 +155,18 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
                     color = Color.White,
                     fontSize = captionSize,
                     fontFamily = if (data.rtl) null else captionFont,
-                    fontWeight = if (data.rtl) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = when {
+                        data.rtl -> FontWeight.Bold
+                        cp.font.equals("system", ignoreCase = true) -> FontWeight.SemiBold
+                        else -> FontWeight.Normal
+                    },
                     textDirection = direction,
                 ),
-                strokeDp = if (data.rtl) 0f else cp.stroke,
+                strokeDp = when {
+                    data.rtl -> 0f
+                    cp.font.equals("quattrocento", ignoreCase = true) -> cp.stroke
+                    else -> cp.sansStroke
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -281,11 +301,17 @@ data class PosterBadgeStyle(
         val width: Float = 0.75f,
         val radius: Float = 0.016f,
         val padV: Float = 0.032f,
+        /** Space above / below the word; -1 = use padV. */
+        val padTop: Float = 0.026f,
+        val padBottom: Float = 0.044f,
         val padH: Float = 0.024f,
         val uppercase: Boolean = true,
     )
 
     data class Caption(
+        /** "oswald" (matches the status), "quattrocento" (serif) or "system". */
+        val font: String = "oswald",
+        val sansStroke: Float = 0f,
         val size: Float = 0.064f,
         val plus: Float = 1.25f,
         val stroke: Float = 0.3f,
@@ -341,10 +367,14 @@ object PosterBadgeStyleStore {
                 width = s.f("width", d.status.width),
                 radius = s.f("radius", d.status.radius),
                 padV = s.f("padV", d.status.padV),
+                padTop = s.f("padTop", d.status.padTop),
+                padBottom = s.f("padBottom", d.status.padBottom),
                 padH = s.f("padH", d.status.padH),
                 uppercase = (s?.get("uppercase") as? JsonPrimitive)?.booleanOrNull ?: d.status.uppercase,
             ),
             caption = PosterBadgeStyle.Caption(
+                font = (c?.get("font") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: d.caption.font,
+                sansStroke = c.f("sansStroke", d.caption.sansStroke),
                 size = c.f("size", d.caption.size),
                 plus = c.f("plus", d.caption.plus),
                 stroke = c.f("stroke", d.caption.stroke),
