@@ -21,6 +21,9 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+      version: ${{ steps.publish.outputs.version }}
     name: Build unsigned full ${{ inputs.configuration }} IPA
     runs-on: xcode-27
     timeout-minutes: ${{ inputs.configuration == 'Release' && 180 || 60 }}
@@ -143,6 +146,7 @@ jobs:
           retention-days: 7
 
       - name: Publish sideload release
+        id: publish
         if: inputs.configuration == 'Release'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -158,3 +162,17 @@ jobs:
             --repo "${GITHUB_REPOSITORY}" \
             --title "Moseyo ${version} (sideload build ${GITHUB_RUN_NUMBER})" \
             --notes "Unsigned full build for AltStore/SideStore, built from ${GITHUB_SHA}."
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+  # A release made with the workflow's own token doesn't start other workflows, so the
+  # "release published" trigger on update-store-source never fired and SideStore stayed on
+  # an old build. Call it directly instead.
+  update-store-source:
+    needs: build
+    if: inputs.configuration == 'Release' && needs.build.outputs.tag != ''
+    uses: ./.github/workflows/update-store-source.yml
+    with:
+      tag: ${{ needs.build.outputs.tag }}
+      version: ${{ needs.build.outputs.version }}
+    secrets: inherit
