@@ -95,7 +95,7 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
                 .padding(top = cardWidth * st.top)
                 .fillMaxWidth(st.width.coerceIn(0.2f, 1f))
                 .background(
-                    Color(0xFF0A0A0C).copy(alpha = st.background.coerceIn(0f, 1f)),
+                    badgeColor(st.bgColor, data.paletteBg, Color(0xFF0A0A0C)).copy(alpha = st.background.coerceIn(0f, 1f)),
                     RoundedCornerShape(
                         topStart = if (st.top > 0f) corner else 0.dp,
                         topEnd = if (st.top > 0f) corner else 0.dp,
@@ -109,7 +109,7 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
             BadgeText(
                 text = if (data.rtl || !st.uppercase) status else status.uppercase(),
                 style = TextStyle(
-                    color = Color(0xFFF5F5F0),
+                    color = badgeColor(st.color, data.paletteFg, Color(0xFFF5F5F0)),
                     fontSize = statusSize,
                     fontFamily = if (data.rtl) null else statusFont,
                     fontWeight = if (data.rtl) FontWeight.Bold else FontWeight.Medium,
@@ -152,6 +152,22 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
     }
 }
 
+/** "#RRGGBB" (or "#AARRGGBB") from the style; "auto" = the title's own palette colour if it has one. */
+private fun badgeColor(spec: String, palette: String?, fallback: Color): Color {
+    val chosen = if (spec.equals("auto", ignoreCase = true)) palette else spec
+    return parseHexColor(chosen) ?: fallback
+}
+
+private fun parseHexColor(value: String?): Color? {
+    val hex = value?.trim()?.removePrefix("#") ?: return null
+    val argb = when (hex.length) {
+        6 -> hex.toLongOrNull(16)?.let { it or 0xFF000000L }
+        8 -> hex.toLongOrNull(16)
+        else -> null
+    } ?: return null
+    return Color(argb.toInt())
+}
+
 /** Text with an optional thin outline drawn over it in the same colour - a hair more weight. */
 @Composable
 private fun BadgeText(text: String, style: TextStyle, strokeDp: Float, modifier: Modifier) {
@@ -175,6 +191,9 @@ data class PosterBadges(
     val genre: String?,
     val rating: Double?,
     val rtl: Boolean,
+    /** Colours from this title's poster ("palette" in the badges JSON), used when the style says "auto". */
+    val paletteFg: String? = null,
+    val paletteBg: String? = null,
 ) {
     val caption: String = listOfNotNull(
         genre?.takeIf { it.isNotBlank() },
@@ -227,6 +246,8 @@ object PosterBadgesStore {
             genre = text("genre"),
             rating = (obj["rating"] as? JsonPrimitive)?.doubleOrNull,
             rtl = (obj["rtl"] as? JsonPrimitive)?.booleanOrNull == true,
+            paletteFg = ((obj["palette"] as? JsonObject)?.get("fg") as? JsonPrimitive)?.contentOrNull,
+            paletteBg = ((obj["palette"] as? JsonObject)?.get("bg") as? JsonPrimitive)?.contentOrNull,
         )
     }
 }
@@ -240,6 +261,8 @@ data class PosterBadgeStyle(
         val size: Float = 0.068f,
         val plus: Float = 1.5f,
         val stroke: Float = 0f,
+        val color: String = "#F5F5F0",
+        val bgColor: String = "#0A0A0C",
         val background: Float = 0.41f,
         val top: Float = 0f,
         val width: Float = 0.75f,
@@ -295,6 +318,8 @@ object PosterBadgeStyleStore {
                 size = s.f("size", d.status.size),
                 plus = s.f("plus", d.status.plus),
                 stroke = s.f("stroke", d.status.stroke),
+                color = (s?.get("color") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: d.status.color,
+                bgColor = (s?.get("bgColor") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: d.status.bgColor,
                 background = s.f("background", d.status.background),
                 top = s.f("top", d.status.top),
                 width = s.f("width", d.status.width),
