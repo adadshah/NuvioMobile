@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -95,7 +96,7 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
                 .padding(top = cardWidth * st.top)
                 .fillMaxWidth(st.width.coerceIn(0.2f, 1f))
                 .background(
-                    badgeColor(st.bgColor, data.paletteBg, Color(0xFF0A0A0C)).copy(alpha = st.background.coerceIn(0f, 1f)),
+                    ribbonBrush(badgeColor(st.bgColor, data.paletteBg, Color(0xFF0A0A0C)), st),
                     RoundedCornerShape(
                         topStart = if (st.top > 0f) corner else 0.dp,
                         topEnd = if (st.top > 0f) corner else 0.dp,
@@ -150,6 +151,15 @@ fun BoxScope.PosterBadgesOverlay(badgesUrl: String?, cardWidth: Dp) {
             )
         }
     }
+}
+
+/** Ribbon fill: one flat opacity, or a fade from `background` at the top to `backgroundBottom`. */
+private fun ribbonBrush(color: Color, st: PosterBadgeStyle.Status): Brush {
+    val top = color.copy(alpha = st.background.coerceIn(0f, 1f))
+    if (st.fill.equals("solid", ignoreCase = true)) return SolidColor(top)
+    val bottom = color.copy(alpha = st.backgroundBottom.coerceIn(0f, 1f))
+    val start = st.fadeStart.coerceIn(0f, 0.99f)
+    return Brush.verticalGradient(0f to top, start to top, 1f to bottom)
 }
 
 /** "#RRGGBB" (or "#AARRGGBB") from the style; "auto" = the title's own palette colour if it has one. */
@@ -264,6 +274,9 @@ data class PosterBadgeStyle(
         val color: String = "#F5F5F0",
         val bgColor: String = "#0A0A0C",
         val background: Float = 0.41f,
+        val fill: String = "fade",
+        val backgroundBottom: Float = 0f,
+        val fadeStart: Float = 0f,
         val top: Float = 0f,
         val width: Float = 0.75f,
         val radius: Float = 0.016f,
@@ -321,6 +334,9 @@ object PosterBadgeStyleStore {
                 color = (s?.get("color") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: d.status.color,
                 bgColor = (s?.get("bgColor") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: d.status.bgColor,
                 background = s.f("background", d.status.background),
+                fill = (s?.get("fill") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: d.status.fill,
+                backgroundBottom = s.f("backgroundBottom", d.status.backgroundBottom),
+                fadeStart = s.f("fadeStart", d.status.fadeStart),
                 top = s.f("top", d.status.top),
                 width = s.f("width", d.status.width),
                 radius = s.f("radius", d.status.radius),
