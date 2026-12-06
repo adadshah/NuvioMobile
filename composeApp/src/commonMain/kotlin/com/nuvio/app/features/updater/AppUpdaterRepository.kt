@@ -37,7 +37,34 @@ internal object AppUpdaterRepository {
         isLenient = true
     }
 
-    suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
+    // A list of recent Android releases that every Android build writes into the repo
+    // (updates/android-releases.json, same fields as GitHub's releases API). Served from
+    // GitHub's file CDN, which has no hourly limit - unlike api.github.com, which allows
+    // 60 requests an hour per internet address and so refuses (403) on mobile networks where
+    // many customers share one address. The API is only the fallback now.
+    private const val FEED_URL =
+        "https://raw.githubusercontent.com/adadshah/NuvioMobile/cmp-rewrite/updates/android-releases.json"
+
+    suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> {
+        val fromFeed = runCatching {
+            val response = httpRequestRaw(
+                method = "GET",
+                url = FEED_URL,
+                headers = mapOf("User-Agent" to "Moseyo"),
+                body = "",
+            )
+            currentCoroutineContext().ensureActive()
+            check(response.status in 200..299) { "feed ${response.status}" }
+            val releases = json.decodeFromString<List<GitHubReleaseDto>>(response.body)
+            check(releases.isNotEmpty()) { "feed empty" }
+            selectFromReleases(releases, channel, AppUpdaterPlatform.getSupportedAbis())
+                ?: throw NoChannelReleaseException()
+        }
+        if (fromFeed.isSuccess || fromFeed.exceptionOrNull() is NoChannelReleaseException) return fromFeed
+        return getFromApi(channel)
+    }
+
+    private suspend fun getFromApi(channel: UpdateChannel): Result<AppUpdate> = runCatching {
         val response = httpRequestRaw(
             method = "GET",
             url = "https://api.github.com/repos/adadshah/NuvioMobile/${releasePath(channel)}",
@@ -70,6 +97,14 @@ internal object AppUpdaterRepository {
             UpdateChannel.STABLE -> listOf(json.decodeFromString<GitHubReleaseDto>(responseBody))
             UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
         }
+        return selectFromReleases(releases, channel, supportedAbis)
+    }
+
+    internal fun selectFromReleases(
+        releases: List<GitHubReleaseDto>,
+        channel: UpdateChannel,
+        supportedAbis: List<String>,
+    ): AppUpdate? {
         return ReleaseSelector.eligibleReleases(releases, channel).firstNotNullOfOrNull { release ->
             val asset = chooseBestApkAsset(release.assets, supportedAbis) ?: return@firstNotNullOfOrNull null
             val tag = ReleaseSelector.cleanVersionTag(release) ?: release.name.orEmpty()
