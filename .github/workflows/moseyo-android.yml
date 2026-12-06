@@ -192,3 +192,30 @@ jobs:
             --target "${GITHUB_SHA}" \
             --title "Moseyo for Android ${VERSION} (build ${CODE})" \
             --notes "Moseyo for Android phones, same features as the iOS ${VERSION} build ${CODE}. Install the **arm64-v8a** APK on most phones. Built from ${GITHUB_SHA}."
+
+      # The in-app updater reads updates/android-releases.json (GitHub's file CDN, no hourly
+      # limit) before falling back to the rate-limited releases API, so refresh it here.
+      - name: Update in-app update feed
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin "${GITHUB_REF_NAME}"
+          git checkout -B feed-update "origin/${GITHUB_REF_NAME}"
+          mkdir -p updates
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" | jq '[.[]
+            | select((.tag_name // "") | startswith("android-")) | select(.draft | not)
+            | {tag_name, name, body, draft, prerelease, html_url,
+               assets: [.assets[] | {name, browser_download_url, size, content_type}]}][:10]' \
+            > updates/android-releases.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates/android-releases.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore(updates): Android update feed"
+          for i in 1 2 3; do
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+          done
+          exit 1
