@@ -109,6 +109,11 @@ object AndroidAppUpdaterPlatform {
                         output.flush()
                     }
                 }
+                // A cut-off download only ever shows Android's "App not installed": catch it here.
+                if (totalBytes != null && destination.length() != totalBytes) {
+                    destination.delete()
+                    error("The download was incomplete. Please try again.")
+                }
             }
 
             destination.absolutePath
@@ -143,7 +148,36 @@ object AndroidAppUpdaterPlatform {
         val context = requireContext()
         val apkFile = File(path)
         check(apkFile.exists()) { runBlocking { getString(Res.string.updates_downloaded_file_missing) } }
+        // An install session reports why Android refused and lets a busy moment be retried by
+        // itself (see UpdateInstallResultReceiver); the installer screen is only the fallback.
+        runCatching { installWithSession(context, apkFile, attempt = 0) }
+            .onFailure { launchSystemInstaller(context, apkFile) }
+    }
 
+    fun installWithSession(context: Context, apkFile: File, attempt: Int) {
+        val installer = context.packageManager.packageInstaller
+        val params = android.content.pm.PackageInstaller.SessionParams(
+            android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL
+        ).apply {
+            setAppPackageName(context.packageName)
+            setInstallLocation(android.content.pm.PackageInfo.INSTALL_LOCATION_AUTO)
+        }
+        val sessionId = installer.createSession(params)
+        try {
+            installer.openSession(sessionId).use { session ->
+                session.openWrite("base.apk", 0, apkFile.length()).use { out ->
+                    apkFile.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                session.commit(UpdateInstallResultReceiver.statusReceiver(context, sessionId, apkFile, attempt).intentSender)
+            }
+        } catch (e: Exception) {
+            installer.abandonSession(sessionId)
+            throw e
+        }
+    }
+
+    fun launchSystemInstaller(context: Context, apkFile: File) {
         val apkUri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
@@ -155,7 +189,7 @@ object AndroidAppUpdaterPlatform {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-        context.startActivity(intent)
+        runCatching { context.startActivity(intent) }
     }
 
     private fun preferences() = requireContext().getSharedPreferences(preferencesName, Context.MODE_PRIVATE)

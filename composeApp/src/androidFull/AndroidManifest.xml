@@ -3,4 +3,10 @@
 
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <application>
+        <receiver
+            android:name="com.nuvio.app.features.updater.UpdateInstallResultReceiver"
+            android:exported="false" />
+    </application>
+
 </manifest>
