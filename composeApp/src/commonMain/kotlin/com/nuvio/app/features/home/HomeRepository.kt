@@ -125,17 +125,24 @@ object HomeRepository {
                 }
                 batch.mapTo(attemptedKeys, HomeCatalogDefinition::cacheKey)
                 val heroSourcesResolved = attemptedKeys.containsAll(heroSourceKeys)
+                // Don't leave the hero as an empty placeholder until every hero-source row has
+                // answered (one slow or failing addon kept it blank for the whole load on a cold
+                // start): as soon as any hero row has titles and the hero is still empty, show it.
+                val heroStillEmpty = _uiState.value.heroItems.isEmpty()
+                val anyHeroSourceLoaded = heroSourceKeys.any { key -> loadedSections[key]?.items?.isNotEmpty() == true }
+                val showEarlyHero = heroStillEmpty && anyHeroSourceLoaded && !heroSourcesResolved
                 cachedSections = loadedSections.toMap()
                 lastErrorMessage = firstErrorMessage
                 if (
                     batchIndex == 0 ||
                     (batchIndex + 1) % HOME_CATALOG_PUBLISH_INTERVAL == 0 ||
-                    (heroSourcesResolved && !heroSourcesPublished)
+                    (heroSourcesResolved && !heroSourcesPublished) ||
+                    showEarlyHero
                 ) {
                     publishCurrentState(
                         isLoading = true,
                         requestKey = requestKey,
-                        heroSourcesResolved = heroSourcesResolved,
+                        heroSourcesResolved = heroSourcesResolved || showEarlyHero,
                     )
                     heroSourcesPublished = heroSourcesResolved
                 }
