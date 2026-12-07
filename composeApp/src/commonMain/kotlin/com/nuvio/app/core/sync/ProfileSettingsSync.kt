@@ -60,6 +60,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.jsonObject
 
 private const val PUSH_DEBOUNCE_MS = 1500L
 
@@ -125,7 +126,22 @@ object ProfileSettingsSync {
                 val result = SupabaseProvider.client.postgrest.rpc("sync_pull_profile_settings_blob", params)
                 if (ProfileRepository.activeProfileId != profileId) return@withLock false
                 val response = result.decodeList<SettingsBlobResponse>().firstOrNull()
-                val remoteJson = response?.settingsJson
+                // Settings shared with the TVs: when the TV copy changed more recently, its values
+                // for those settings win (see CrossPlatformSettings.kt).
+                val tvResponse = runCatching { pullBlobLocked(profileId, TV_SYNC_PLATFORM) }.getOrNull()
+                val tvJson: JsonObject? = tvResponse?.settingsJson
+                val mobileUpdatedAt: String? = response?.updatedAt
+                val tvUpdatedAt: String = tvResponse?.updatedAt.orEmpty()
+                val tvIsNewer = tvJson != null && (mobileUpdatedAt == null || tvUpdatedAt > mobileUpdatedAt)
+                val baseJson: JsonObject? = response?.settingsJson
+                    ?: if (tvIsNewer) json.encodeToJsonElement(MobileProfileSettingsBlob.serializer(), localBlob).jsonObject else null
+                val withTv: JsonObject? = if (tvIsNewer && baseJson != null && tvJson != null) {
+                    overlayTvSharedSettings(baseJson, tvJson)
+                } else {
+                    null
+                }
+                val remoteJson = withTv ?: baseJson
+                pushMergedAfterApply = withTv != null
 
                 if (remoteJson == null) {
                     log.i { "pull(profileId=$profileId) — no remote settings blob found" }
@@ -149,8 +165,13 @@ object ProfileSettingsSync {
                     if (ProfileRepository.activeProfileId != profileId) return@withLock false
                     applyRemoteBlob(remoteBlob)
                     skipNextPushSignature = currentObservedStateSignature()
+                    // Values taken from the TV copy: store them in the phone copy too.
+                    if (pushMergedAfterApply) {
+                        runCatching { pushToRemoteLocked(profileId, exportSettingsBlob(), bridgeToTv = false) }
+                    }
                 } finally {
                     isApplyingRemoteBlob = false
+                    pushMergedAfterApply = false
                 }
 
                 log.i { "pull(profileId=$profileId) — applied remote settings blob" }
@@ -224,15 +245,72 @@ object ProfileSettingsSync {
         }
     }
 
-    private suspend fun pushToRemoteLocked(profileId: Int, blob: MobileProfileSettingsBlob) {
+    private suspend fun pushToRemoteLocked(
+        profileId: Int,
+        blob: MobileProfileSettingsBlob,
+        bridgeToTv: Boolean = true,
+    ) {
+        val blobJson = json.encodeToJsonElement(MobileProfileSettingsBlob.serializer(), blob).jsonObject
         val params = buildJsonObject {
             put("p_profile_id", profileId)
             put("p_platform", MOBILE_SYNC_PLATFORM)
-            put("p_settings_json", json.encodeToJsonElement(MobileProfileSettingsBlob.serializer(), blob))
+            put("p_settings_json", blobJson)
             putSyncOriginClientId()
         }
         SupabaseProvider.client.postgrest.rpc("sync_push_profile_settings_blob", params)
         log.d { "pushToRemoteLocked(profileId=$profileId) — success" }
+        if (bridgeToTv) {
+            runCatching { copySharedSettingsToTvLocked(profileId, blobJson) }
+                .onFailure { error -> log.w(error) { "pushToRemoteLocked(profileId=$profileId) — TV shared settings not updated" } }
+        }
+    }
+
+    // ---- Settings shared with the TVs (Moseyo TV and the Hisense/LG app use the "tv" copy) ----
+
+    private var pushMergedAfterApply = false
+
+    private suspend fun pullBlobLocked(profileId: Int, platform: String): SettingsBlobResponse? {
+        val params = buildJsonObject {
+            put("p_profile_id", profileId)
+            put("p_platform", platform)
+        }
+        return SupabaseProvider.client.postgrest.rpc("sync_pull_profile_settings_blob", params)
+            .decodeList<SettingsBlobResponse>()
+            .firstOrNull()
+    }
+
+    /** The phone's values for the shared settings, written into the TV copy (only if it exists). */
+    private suspend fun copySharedSettingsToTvLocked(profileId: Int, mobileBlobJson: JsonObject) {
+        val tvJson = pullBlobLocked(profileId, TV_SYNC_PLATFORM)?.settingsJson ?: return
+        val mobileFeatures = mobileBlobJson.featuresObject() ?: return
+        val tvFeatures = tvJson.featuresObject() ?: JsonObject(emptyMap())
+        val updated = copySharedSettings(
+            from = mobileFeatures,
+            to = tvFeatures,
+            fromFeature = { it.mobileFeature },
+            toFeature = { it.tvFeature },
+        ) ?: return
+        val params = buildJsonObject {
+            put("p_profile_id", profileId)
+            put("p_platform", TV_SYNC_PLATFORM)
+            put("p_settings_json", JsonObject(tvJson + ("features" to updated)))
+            putSyncOriginClientId()
+        }
+        SupabaseProvider.client.postgrest.rpc("sync_push_profile_settings_blob", params)
+        log.d { "copySharedSettingsToTvLocked(profileId=$profileId) — TV copy updated" }
+    }
+
+    /** The phone copy with the TV copy's values for the shared settings, or null if nothing differs. */
+    private fun overlayTvSharedSettings(mobileBlobJson: JsonObject, tvBlobJson: JsonObject): JsonObject? {
+        val tvFeatures = tvBlobJson.featuresObject() ?: return null
+        val mobileFeatures = mobileBlobJson.featuresObject() ?: JsonObject(emptyMap())
+        val updated = copySharedSettings(
+            from = tvFeatures,
+            to = mobileFeatures,
+            fromFeature = { it.tvFeature },
+            toFeature = { it.mobileFeature },
+        ) ?: return null
+        return JsonObject(mobileBlobJson + ("features" to updated))
     }
 
     private fun exportSettingsBlob(): MobileProfileSettingsBlob {
