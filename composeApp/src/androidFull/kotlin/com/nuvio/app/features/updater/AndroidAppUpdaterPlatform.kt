@@ -148,10 +148,10 @@ object AndroidAppUpdaterPlatform {
         val context = requireContext()
         val apkFile = File(path)
         check(apkFile.exists()) { runBlocking { getString(Res.string.updates_downloaded_file_missing) } }
-        // An install session reports why Android refused and lets a busy moment be retried by
-        // itself (see UpdateInstallResultReceiver); the installer screen is only the fallback.
-        runCatching { installWithSession(context, apkFile, attempt = 0) }
-            .onFailure { launchSystemInstaller(context, apkFile) }
+        // Android's own installer screen, as in 1.1.0-beta.18 and earlier. The install-session
+        // route (installWithSession) never brought up the confirmation on real phones, so the
+        // Install button did nothing; it stays unused until it can be tested on a device.
+        launchSystemInstaller(context, apkFile)
     }
 
     fun installWithSession(context: Context, apkFile: File, attempt: Int) {
