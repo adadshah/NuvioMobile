@@ -73,6 +73,14 @@ internal fun PlaybackStreamSettings(
         ) {
             SettingsGroup(isTablet = isTablet) {
                 SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_playback_youtube_auto_play),
+                    description = stringResource(Res.string.settings_playback_youtube_auto_play_description),
+                    checked = settings.youtubeAutoPlayBest,
+                    isTablet = isTablet,
+                    onCheckedChange = PlayerSettingsRepository::setYoutubeAutoPlayBest,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
                     title = stringResource(Res.string.settings_playback_reuse_last_link),
                     description = stringResource(Res.string.settings_playback_reuse_last_link_description),
                     checked = settings.streamReuseLastLinkEnabled,

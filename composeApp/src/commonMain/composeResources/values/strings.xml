@@ -2609,4 +2609,6 @@
     <string name="subtitle_shadow_size">Shadow size</string>
     <string name="subtitle_outline_width">Outline width</string>
     <string name="subtitle_reset_appearance">Reset appearance</string>
+    <string name="settings_playback_youtube_auto_play">Play YouTube straight away</string>
+    <string name="settings_playback_youtube_auto_play_description">YouTube videos start at once on the best source, without the sources list.</string>
 </resources>

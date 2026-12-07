@@ -49,6 +49,7 @@ actual object PlayerSettingsStorage {
     private const val subtitleUseForcedSubtitlesKey = "subtitle_use_forced_subtitles"
     private const val subtitleShowOnlyPreferredLanguagesKey = "subtitle_show_only_preferred_languages"
     private const val streamReuseLastLinkEnabledKey = "stream_reuse_last_link_enabled"
+    private const val youtubeAutoPlayBestKey = "youtube_auto_play_best"
     private const val streamReuseLastLinkCacheHoursKey = "stream_reuse_last_link_cache_hours"
     private const val androidPlaybackEngineKey = "android_playback_engine"
     private const val autoSwitchPlaybackEngineOnErrorKey = "auto_switch_playback_engine_on_error"
@@ -150,6 +151,7 @@ actual object PlayerSettingsStorage {
         subtitleUseForcedSubtitlesKey,
         subtitleShowOnlyPreferredLanguagesKey,
         streamReuseLastLinkEnabledKey,
+        youtubeAutoPlayBestKey,
         streamReuseLastLinkCacheHoursKey,
         androidPlaybackEngineKey,
         autoSwitchPlaybackEngineOnErrorKey,
@@ -583,6 +585,16 @@ actual object PlayerSettingsStorage {
         } else {
             null
         }
+    }
+
+    actual fun loadYoutubeAutoPlayBest(): Boolean? {
+        val defaults = NSUserDefaults.standardUserDefaults
+        val key = ProfileScopedKey.of(youtubeAutoPlayBestKey)
+        return if (defaults.objectForKey(key) != null) defaults.boolForKey(key) else null
+    }
+
+    actual fun saveYoutubeAutoPlayBest(enabled: Boolean) {
+        NSUserDefaults.standardUserDefaults.setBool(enabled, forKey = ProfileScopedKey.of(youtubeAutoPlayBestKey))
     }
 
     actual fun saveStreamReuseLastLinkEnabled(enabled: Boolean) {
