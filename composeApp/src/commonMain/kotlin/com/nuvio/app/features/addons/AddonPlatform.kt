@@ -5,6 +5,10 @@ internal expect object AddonStorage {
     fun saveInstalledAddonUrls(profileId: Int, urls: List<String>)
     fun loadAddonEnabledStates(profileId: Int): Map<String, Boolean>
     fun saveAddonEnabledStates(profileId: Int, states: Map<String, Boolean>)
+    // The last manifest an addon answered with, kept so the app starts with it straight away
+    // (and keeps working) when the addon is slow or briefly failing.
+    fun loadCachedManifest(manifestUrl: String): String?
+    fun saveCachedManifest(manifestUrl: String, payload: String)
 }
 
 data class RawHttpResponse(

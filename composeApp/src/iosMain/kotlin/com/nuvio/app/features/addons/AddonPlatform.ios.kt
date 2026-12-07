@@ -60,6 +60,13 @@ actual object AddonStorage {
             forKey = "${addonEnabledStatesKey}_$profileId",
         )
     }
+
+    actual fun loadCachedManifest(manifestUrl: String): String? =
+        NSUserDefaults.standardUserDefaults.stringForKey("manifest_cache_$manifestUrl")
+
+    actual fun saveCachedManifest(manifestUrl: String, payload: String) {
+        NSUserDefaults.standardUserDefaults.setObject(payload, forKey = "manifest_cache_$manifestUrl")
+    }
 }
 
 private fun parseEnabledStateLine(line: String): Pair<String, Boolean>? {

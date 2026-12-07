@@ -1,6 +1,8 @@
 package com.nuvio.app.features.addons
 
 import co.touchlab.kermit.Logger
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -322,6 +324,30 @@ object AddonRepository {
         var refreshJob: Job? = null
         refreshJob = scope.launch {
             try {
+                // Start with the manifest this addon gave last time, so the app can use the addon
+                // at once (rows, sources, details) while the fresh copy is fetched - and keeps
+                // using it if the addon is slow or briefly failing. Before, one failed fetch at
+                // launch left the addon out until the profile was switched.
+                val hadManifest = _uiState.value.addons.firstOrNull { it.manifestUrl == manifestUrl }?.manifest != null
+                if (!hadManifest) {
+                    val cached = runCatching {
+                        AddonStorage.loadCachedManifest(manifestUrl)
+                            ?.let { AddonManifestParser.parse(manifestUrl = manifestUrl, payload = it) }
+                    }.getOrNull()
+                    if (cached != null) {
+                        _uiState.update { current ->
+                            current.copy(
+                                addons = current.addons.map { addon ->
+                                    if (addon.manifestUrl == manifestUrl && addon.manifest == null) {
+                                        addon.copy(manifest = cached, isRefreshing = false, errorMessage = null)
+                                    } else {
+                                        addon
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
                 val result = runCatching {
                     val payload = fetchAddonResponseText(
                         url = manifestUrl,
@@ -330,7 +356,11 @@ object AddonRepository {
                     AddonManifestParser.parse(
                         manifestUrl = manifestUrl,
                         payload = payload,
-                    )
+                    ).also {
+                        if (AddonStorage.loadCachedManifest(manifestUrl) != payload) {
+                            AddonStorage.saveCachedManifest(manifestUrl, payload)
+                        }
+                    }
                 }
 
                 _uiState.update { current ->
@@ -350,7 +380,12 @@ object AddonRepository {
                                     onFailure = { error ->
                                         addon.copy(
                                             isRefreshing = false,
-                                            errorMessage = error.message ?: getString(Res.string.addon_load_manifest_failed),
+                                            // Still usable from its saved manifest: no error shown.
+                                            errorMessage = if (addon.manifest != null) {
+                                                null
+                                            } else {
+                                                error.message ?: getString(Res.string.addon_load_manifest_failed)
+                                            },
                                         )
                                     },
                                 )
@@ -358,6 +393,8 @@ object AddonRepository {
                         },
                     )
                 }
+                if (result.isFailure) scheduleManifestRetry(manifestUrl)
+                else synchronized(manifestRetryLock) { manifestRetryAttempts.remove(manifestUrl) }
             } finally {
                 if (activeRefreshJobs[manifestUrl] === refreshJob) {
                     activeRefreshJobs.remove(manifestUrl)
@@ -365,6 +402,29 @@ object AddonRepository {
             }
         }
         activeRefreshJobs[manifestUrl] = refreshJob
+    }
+
+    // A failed manifest fetch is tried again by itself (after 5 s, 15 s, then 45 s) instead of
+    // waiting for a profile switch or an app restart.
+    private val manifestRetryLock = SynchronizedObject()
+    private val manifestRetryAttempts = mutableMapOf<String, Int>()
+    private val manifestRetryDelaysMs = listOf(5_000L, 15_000L, 45_000L)
+
+    private fun scheduleManifestRetry(manifestUrl: String) {
+        val delayMs = synchronized(manifestRetryLock) {
+            val attempt = manifestRetryAttempts[manifestUrl] ?: 0
+            val next = manifestRetryDelaysMs.getOrNull(attempt)
+            if (next == null) manifestRetryAttempts.remove(manifestUrl) else manifestRetryAttempts[manifestUrl] = attempt + 1
+            next
+        } ?: return
+        val profileAtSchedule = currentProfileId
+        scope.launch {
+            delay(delayMs)
+            if (currentProfileId != profileAtSchedule) return@launch
+            val addon = _uiState.value.addons.firstOrNull { it.manifestUrl == manifestUrl } ?: return@launch
+            if (!addon.enabled) return@launch
+            refreshAddon(manifestUrl)
+        }
     }
 
     private fun pushToServer() {

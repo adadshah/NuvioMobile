@@ -71,6 +71,13 @@ actual object AddonStorage {
             ?.putString("${addonEnabledStatesKey}_$profileId", payload)
             ?.apply()
     }
+
+    actual fun loadCachedManifest(manifestUrl: String): String? =
+        preferences?.getString("manifest_cache_$manifestUrl", null)
+
+    actual fun saveCachedManifest(manifestUrl: String, payload: String) {
+        preferences?.edit()?.putString("manifest_cache_$manifestUrl", payload)?.apply()
+    }
 }
 
 private fun parseEnabledStateLine(line: String): Pair<String, Boolean>? {
