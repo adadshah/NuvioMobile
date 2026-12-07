@@ -51,7 +51,10 @@ internal fun WatchProgressEntry.needsRemoteMetadataEnrichment(): Boolean {
     // such entry with a blank title/poster retries against those providers on every cold start
     // (several attempts with backoff, four at a time) until it backs off - wasted network work
     // that competes with the catalog fetches and makes the YouTube tab feel slow to fill in.
-    if (AddonContentIds.isYoutubeId(parentMetaId) || AddonContentIds.isYoutubeId(videoId)) return false
+    // Exception: a YouTube entry that has no real name at all (e.g. progress synced from another
+    // device before its name was known). Its picture comes from the video id, but the name can
+    // only come from the YouTube addon's own metadata, so ask for it (failures back off as usual).
+    if (AddonContentIds.isYoutubeId(parentMetaId) || AddonContentIds.isYoutubeId(videoId)) return hasNoRealTitle()
     return title.isBlank() ||
         title.equals(parentMetaId, ignoreCase = true) ||
         poster.isNullOrBlank() ||

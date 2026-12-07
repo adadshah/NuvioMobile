@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -68,6 +69,8 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingItem
 import com.nuvio.app.features.watchprogress.ContinueWatchingSectionStyle
 import com.nuvio.app.features.watchprogress.WatchProgressCompletionPercentThreshold
 import com.nuvio.app.features.watchprogress.continueWatchingItemKey
+import com.nuvio.app.features.watchprogress.hasDisplayableMetadata
+import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.watchprogress.computeAirDateBadgeText
 import kotlin.math.roundToInt
@@ -125,6 +128,8 @@ private fun continueWatchingProgressPercent(progressFraction: Float): Int =
 @Composable
 private fun localizedContinueWatchingMetaLine(item: ContinueWatchingItem): String =
     when {
+        com.nuvio.app.core.content.AddonContentIds.isYoutubeId(item.parentMetaId) ||
+            com.nuvio.app.core.content.AddonContentIds.isYoutubeId(item.videoId) -> "YouTube"
         item.seasonNumber != null && item.episodeNumber != null ->
             stringResource(Res.string.compose_player_episode_code_full, item.seasonNumber, item.episodeNumber)
         item.isCloudLibraryItem() ->
@@ -281,12 +286,31 @@ internal fun HomeContinueWatchingSection(
     onItemClick: ((ContinueWatchingItem) -> Unit)? = null,
     onItemLongPress: ((ContinueWatchingItem) -> Unit)? = null,
     disintegrationRequest: DisintegrationRequest<String>? = null,
+    // When true the row stays on screen even with nothing to show, and says so ("Loading your
+    // watching history…" while [isLoading], otherwise "No watching history yet").
+    showWhenEmpty: Boolean = false,
+    isLoading: Boolean = false,
 ) {
-    if (items.isEmpty()) return
+    // Never draw a card without a name and a picture: a blank black card looks broken.
+    val displayableItems = remember(items) { items.filter { it.hasDisplayableMetadata() } }
+    if (displayableItems.isEmpty()) {
+        if (showWhenEmpty) {
+            ContinueWatchingRowMessage(
+                title = title ?: stringResource(Res.string.compose_settings_page_continue_watching),
+                message = stringResource(
+                    if (isLoading) Res.string.continue_watching_row_loading else Res.string.continue_watching_row_empty,
+                ),
+                isLoading = isLoading,
+                horizontalPadding = sectionPadding ?: NuvioTokens.Space.s16,
+                modifier = modifier,
+            )
+        }
+        return
+    }
 
     if (sectionPadding != null && layout != null) {
         HomeContinueWatchingSectionContent(
-            items = items,
+            items = displayableItems,
             dataSourceKey = dataSourceKey,
             style = style,
             useEpisodeThumbnails = useEpisodeThumbnails,
@@ -303,7 +327,7 @@ internal fun HomeContinueWatchingSection(
     } else {
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
             HomeContinueWatchingSectionContent(
-                items = items,
+                items = displayableItems,
                 dataSourceKey = dataSourceKey,
                 style = style,
                 useEpisodeThumbnails = useEpisodeThumbnails,
@@ -316,6 +340,46 @@ internal fun HomeContinueWatchingSection(
                 onItemClick = onItemClick,
                 onItemLongPress = onItemLongPress,
                 disintegrationRequest = disintegrationRequest,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContinueWatchingRowMessage(
+    title: String,
+    message: String,
+    isLoading: Boolean,
+    horizontalPadding: Dp,
+    modifier: Modifier,
+) {
+    val tokens = MaterialTheme.nuvio
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = tokens.colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = tokens.colors.textSecondary,
+                )
+            }
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.colors.textSecondary,
             )
         }
     }

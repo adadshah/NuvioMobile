@@ -264,6 +264,11 @@ object WatchProgressRepository {
     private var entriesByProgressKey: MutableMap<String, WatchProgressEntry> = mutableMapOf()
     private var dirtyProgressKeys: MutableSet<String> = mutableSetOf()
     private var metadataResolutionJob: Job? = null
+
+    // True while names/pictures for Continue Watching entries are still being fetched, so the
+    // rows can say "still loading" instead of showing blank cards or "no watching history".
+    private val _isResolvingMetadata = MutableStateFlow(false)
+    val isResolvingMetadata: StateFlow<Boolean> = _isResolvingMetadata.asStateFlow()
     private val metadataResolutionRetryCoordinator = MetadataResolutionRetryCoordinator()
     private val metadataEnrichmentLock = SynchronizedObject()
     private val metadataEnrichmentAttempts = mutableMapOf<String, Int>()
@@ -998,6 +1003,7 @@ object WatchProgressRepository {
         }
         metadataResolutionJob?.cancel()
         metadataResolutionJob = null
+        _isResolvingMetadata.value = false
     }
 
     private fun isMetadataEnrichmentBackedOff(entry: WatchProgressEntry): Boolean =
@@ -1047,6 +1053,7 @@ object WatchProgressRepository {
             providerFingerprint = providersAtStart.fingerprint.takeIf { providersAtStart.isReady },
         )
         metadataResolutionJob?.cancel()
+        _isResolvingMetadata.value = true
         metadataResolutionJob = syncScope.launch(start = CoroutineStart.LAZY) {
             try {
                 if (!isActiveMetadataTarget(targetProfileId, targetGeneration, targetSource)) return@launch
@@ -1113,6 +1120,7 @@ object WatchProgressRepository {
                     persist()
                 }
             } finally {
+                if (metadataResolutionJob === coroutineContext[Job]) _isResolvingMetadata.value = false
                 val currentReadiness = AddonRepository.uiState.value.metadataProviderReadiness()
                 val shouldRetry = metadataResolutionRetryCoordinator.finishResolution(
                     resolutionGeneration = resolutionGeneration,

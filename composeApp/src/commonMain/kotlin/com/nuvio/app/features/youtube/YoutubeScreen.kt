@@ -122,6 +122,7 @@ fun YoutubeScreen(
         HomeCatalogSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
     val continueWatchingPreferences by ContinueWatchingPreferencesRepository.uiState.collectAsStateWithLifecycle()
+    val isResolvingWatchMetadata by com.nuvio.app.features.watchprogress.WatchProgressRepository.isResolvingMetadata.collectAsStateWithLifecycle()
     val watchProgressUiState by WatchProgressRepository.uiState.collectAsStateWithLifecycle()
     val watchedUiState by WatchedRepository.uiState.collectAsStateWithLifecycle()
     val fullyWatchedSeriesKeys by WatchedRepository.fullyWatchedSeriesKeys.collectAsStateWithLifecycle()
@@ -231,9 +232,11 @@ fun YoutubeScreen(
             // letting Continue Watching/videos take focus first on a 10-foot UI.
             if (!isAndroidTv) emitChannelSections()
 
-            if (continueWatchingPreferences.isVisible && continueWatchingItems.isNotEmpty()) {
+            if (continueWatchingPreferences.isVisible) {
                 item(key = "youtube_continue_watching", contentType = "continue_watching") {
                     HomeContinueWatchingSection(
+                        showWhenEmpty = true,
+                        isLoading = !watchProgressUiState.hasLoadedRemoteProgress || isResolvingWatchMetadata,
                         items = continueWatchingItems,
                         style = continueWatchingPreferences.style,
                         dataSourceKey = watchProgressUiState.source,

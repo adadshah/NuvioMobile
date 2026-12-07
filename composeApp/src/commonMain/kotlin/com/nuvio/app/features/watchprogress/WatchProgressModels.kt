@@ -266,7 +266,12 @@ internal fun WatchProgressEntry.toContinueWatchingItem(): ContinueWatchingItem {
     val cloudPosterUrl = normalizedEntry.cloudLibraryPosterFallbackUrl().nonBlankOrNull()
     val resolvedPoster = normalizedEntry.poster.nonBlankOrNull() ?: cloudPosterUrl
     val resolvedBackground = normalizedEntry.background.nonBlankOrNull()
+    val isYoutubeEntry = AddonContentIds.isYoutubeId(normalizedEntry.parentMetaId) ||
+        AddonContentIds.isYoutubeId(normalizedEntry.videoId)
+    // A YouTube video always has a thumbnail at a fixed address, so a card never needs to be
+    // blank just because the addon's metadata hasn't arrived yet.
     val resolvedEpisodeThumbnail = normalizedEntry.episodeThumbnail.nonBlankOrNull()
+        ?: if (isYoutubeEntry) youtubeThumbnailUrl(normalizedEntry.videoId, normalizedEntry.parentMetaId) else null
     val explicitResumeProgressFraction = normalizedEntry.normalizedProgressPercent
         ?.takeIf { durationMs <= 0L && it > 0f }
         ?.let { explicitPercent -> (explicitPercent / 100f).coerceIn(0f, 1f) }
@@ -276,7 +281,8 @@ internal fun WatchProgressEntry.toContinueWatchingItem(): ContinueWatchingItem {
         parentMetaType = normalizedEntry.parentMetaType,
         videoId = normalizedEntry.videoId,
         title = normalizedEntry.displayTitle(),
-        subtitle = buildContinueWatchingEpisodeSubtitle(
+        // YouTube videos are not episodes: no "S1 E1" line.
+        subtitle = if (isYoutubeEntry) "" else buildContinueWatchingEpisodeSubtitle(
             seasonNumber = normalizedEntry.seasonNumber,
             episodeNumber = normalizedEntry.episodeNumber,
             episodeTitle = normalizedEntry.episodeTitle,
@@ -317,8 +323,40 @@ private fun WatchProgressEntry.displayTitle(): String {
     if (!looksLikeRawId) return title
     val isYoutube = AddonContentIds.isYoutubeId(parentMetaId) || AddonContentIds.isYoutubeId(videoId)
     if (!isYoutube) return title
-    return if (videoId.contains(":mix:") || parentMetaId.contains(":mix:")) "YouTube Mix" else "YouTube video"
+    return if (videoId.contains(":mix:") || parentMetaId.contains(":mix:")) YoutubeMixPlaceholderTitle else YoutubeVideoPlaceholderTitle
 }
+
+private val youtubeVideoIdInContentId = Regex("""(?:^|:)yt:(?:v|mix|srch):([\w-]{11})(?::|$)""")
+
+/** The fixed YouTube thumbnail address for a "…yt:v:ID" / "yt:mix:ID" / "yt:srch:ID:…" id, or null. */
+internal fun youtubeThumbnailUrl(vararg ids: String?): String? =
+    ids.firstNotNullOfOrNull { id -> id?.let { youtubeVideoIdInContentId.find(it)?.groupValues?.get(1) } }
+        ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+
+private const val YoutubeVideoPlaceholderTitle = "YouTube video"
+private const val YoutubeMixPlaceholderTitle = "YouTube Mix"
+
+/**
+ * A Continue Watching card is only worth showing once it has a real name and a picture.
+ * Anything else (still waiting for its metadata, or the metadata never came) would be a
+ * blank black card, so it stays out of the row until it can be drawn properly.
+ */
+fun ContinueWatchingItem.hasDisplayableMetadata(): Boolean {
+    val name = title.trim()
+    val hasRealName = name.isNotEmpty() &&
+        !name.equals(parentMetaId, ignoreCase = true) &&
+        !name.equals(videoId, ignoreCase = true) &&
+        name != YoutubeVideoPlaceholderTitle &&
+        name != YoutubeMixPlaceholderTitle
+    val hasPicture = listOf(imageUrl, episodeThumbnail, background, poster).any { !it.isNullOrBlank() }
+    return hasRealName && hasPicture
+}
+
+/** True while an entry still has no real name of its own (blank, its raw id, or a placeholder). */
+internal fun WatchProgressEntry.hasNoRealTitle(): Boolean =
+    title.isBlank() ||
+        title.equals(parentMetaId, ignoreCase = true) ||
+        title.equals(videoId, ignoreCase = true)
 
 private fun WatchProgressEntry.cloudLibraryPosterFallbackUrl(): String? {
     if (!contentType.equals(CloudLibraryContentType, ignoreCase = true) &&
