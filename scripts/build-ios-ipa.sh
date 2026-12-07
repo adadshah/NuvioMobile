@@ -104,6 +104,13 @@ trap 'rm -rf "${package_root}"' EXIT
 mkdir -p "${package_root}/Payload"
 ditto "${app_path}" "${package_root}/Payload/Moseyo.app"
 
+# Sideload IPA: leave out the Downloads widget extension. With an extension
+# inside, SideStore has to sign a second App ID on every install/update, asks
+# "Keep / Remove App Extensions" each time, and can hang mid-update so the app
+# has to be deleted and reinstalled (losing its data). With the app alone,
+# each update is a plain in-place replacement of the same App ID.
+rm -rf "${package_root}/Payload/Moseyo.app/PlugIns"
+
 ipa_path="${output_directory}/nuvio-${version}-full-${configuration_slug}.ipa"
 temporary_ipa="${package_root}/nuvio-${version}-full-${configuration_slug}.ipa"
 (
