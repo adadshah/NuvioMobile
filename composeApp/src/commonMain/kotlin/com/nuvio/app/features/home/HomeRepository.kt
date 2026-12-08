@@ -24,6 +24,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,54 +104,50 @@ object HomeRepository {
             val attemptedKeys = mutableSetOf<String>()
             var heroSourcesPublished = false
             var firstErrorMessage: String? = null
-            var batchIndex = 0
 
-            prioritizedRequests.chunked(HOME_CATALOG_FETCH_BATCH_SIZE).forEach { batch ->
-                if (activeRequestKey != requestKey) return@launch
-                val results = batch.map { request ->
-                    async {
-                        request to runCatching {
-                            request.toSection(forceRefresh = force)
+            // Rows load side by side and each one shows the moment it arrives. (Before: groups of
+            // 4, each group waiting for its slowest row, and the screen redrawn only every second
+            // group, so the YouTube tab sat empty until every Home row in front of it had loaded.)
+            // YouTube rows get their own lane, so neither tab waits for the other's rows.
+            val stateLock = Mutex()
+            val youtubeLane = Semaphore(HOME_YOUTUBE_FETCH_CONCURRENCY)
+            val otherLane = Semaphore(HOME_CATALOG_FETCH_CONCURRENCY)
+            var published = false
+            coroutineScope {
+                prioritizedRequests.map { request ->
+                    launch {
+                        val lane = if (request.isLikelyYoutubeRow()) youtubeLane else otherLane
+                        val result = lane.withPermit {
+                            if (activeRequestKey != requestKey) null
+                            else runCatching { request.toSection(forceRefresh = force) }
+                        } ?: return@launch
+                        stateLock.withLock {
+                            if (activeRequestKey != requestKey) return@withLock
+                            result.getOrNull()?.let { section -> loadedSections[request.cacheKey] = section }
+                            if (firstErrorMessage == null) firstErrorMessage = result.exceptionOrNull()?.message
+                            attemptedKeys += request.cacheKey
+                            val heroSourcesResolved = attemptedKeys.containsAll(heroSourceKeys)
+                            // Don't leave the hero as an empty placeholder until every hero-source row
+                            // has answered: as soon as any hero row has titles, show it.
+                            val heroStillEmpty = _uiState.value.heroItems.isEmpty()
+                            val anyHeroSourceLoaded = heroSourceKeys.any { key -> loadedSections[key]?.items?.isNotEmpty() == true }
+                            val showEarlyHero = heroStillEmpty && anyHeroSourceLoaded && !heroSourcesResolved
+                            cachedSections = loadedSections.toMap()
+                            lastErrorMessage = firstErrorMessage
+                            // Rows that answered with nothing new (a failure keeps the cached copy)
+                            // don't need a redraw, unless the hero is waiting on them.
+                            if (!published || result.isSuccess || (heroSourcesResolved && !heroSourcesPublished) || showEarlyHero) {
+                                publishCurrentState(
+                                    isLoading = true,
+                                    requestKey = requestKey,
+                                    heroSourcesResolved = heroSourcesResolved || showEarlyHero,
+                                )
+                                published = true
+                                heroSourcesPublished = heroSourcesPublished || heroSourcesResolved
+                            }
                         }
                     }
-                }.awaitAll()
-
-                if (activeRequestKey != requestKey) return@launch
-
-                results.mapNotNull { (request, result) ->
-                    result.getOrNull()?.let { section -> request.cacheKey to section }
-                }.forEach { (cacheKey, section) ->
-                    loadedSections[cacheKey] = section
                 }
-                if (firstErrorMessage == null) {
-                    firstErrorMessage = results.firstNotNullOfOrNull { (_, result) ->
-                        result.exceptionOrNull()?.message
-                    }
-                }
-                batch.mapTo(attemptedKeys, HomeCatalogDefinition::cacheKey)
-                val heroSourcesResolved = attemptedKeys.containsAll(heroSourceKeys)
-                // Don't leave the hero as an empty placeholder until every hero-source row has
-                // answered (one slow or failing addon kept it blank for the whole load on a cold
-                // start): as soon as any hero row has titles and the hero is still empty, show it.
-                val heroStillEmpty = _uiState.value.heroItems.isEmpty()
-                val anyHeroSourceLoaded = heroSourceKeys.any { key -> loadedSections[key]?.items?.isNotEmpty() == true }
-                val showEarlyHero = heroStillEmpty && anyHeroSourceLoaded && !heroSourcesResolved
-                cachedSections = loadedSections.toMap()
-                lastErrorMessage = firstErrorMessage
-                if (
-                    batchIndex == 0 ||
-                    (batchIndex + 1) % HOME_CATALOG_PUBLISH_INTERVAL == 0 ||
-                    (heroSourcesResolved && !heroSourcesPublished) ||
-                    showEarlyHero
-                ) {
-                    publishCurrentState(
-                        isLoading = true,
-                        requestKey = requestKey,
-                        heroSourcesResolved = heroSourcesResolved || showEarlyHero,
-                    )
-                    heroSourcesPublished = heroSourcesResolved
-                }
-                batchIndex++
             }
 
             if (activeRequestKey != requestKey) return@launch
@@ -500,9 +501,14 @@ object HomeRepository {
 private const val HOME_HERO_ITEM_LIMIT = 8
 private const val HOME_COLLECTION_HERO_SOURCE_LIMIT = 6
 private const val HOME_COLLECTION_HERO_SOURCE_ITEM_LIMIT = 8
-private const val HOME_CATALOG_FETCH_BATCH_SIZE = 4
+private const val HOME_CATALOG_FETCH_CONCURRENCY = 5
+private const val HOME_YOUTUBE_FETCH_CONCURRENCY = 3
 private const val HOME_CATALOG_PREVIEW_FETCH_LIMIT = 18
-private const val HOME_CATALOG_PUBLISH_INTERVAL = 2
+
+// The YouTube rows of KidSafe / Watch Filter / Anime Filter, known by catalog id before they
+// load (YouTube Channels, Interests, Recommended, Because You Searched / Watched, For Little Ones).
+private val youtubeCatalogId = Regex("""^kidsafe_(yto|yti|ytr|ybs|ybw|lb)$""")
+internal fun HomeCatalogDefinition.isLikelyYoutubeRow(): Boolean = youtubeCatalogId.matches(catalogId)
 
 private fun prioritizeDefinitions(
     definitions: List<HomeCatalogDefinition>,
