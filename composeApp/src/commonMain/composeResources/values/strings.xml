@@ -2613,4 +2613,12 @@
     <string name="subtitle_reset_appearance">Reset appearance</string>
     <string name="settings_playback_youtube_auto_play">Play YouTube straight away</string>
     <string name="settings_playback_youtube_auto_play_description">YouTube videos start at once on the best source, without the sources list.</string>
+    <string name="player_still_watching_title">Are you still watching?</string>
+    <string name="player_still_watching_continue">Play</string>
+    <string name="player_still_watching_exit">Exit</string>
+    <string name="player_still_watching_countdown">Stopping in %1$d</string>
+    <string name="settings_playback_still_watching">Are You Still Watching?</string>
+    <string name="settings_playback_still_watching_description">Pause and ask after several episodes auto-play in a row.</string>
+    <string name="settings_playback_still_watching_threshold">Episode Threshold</string>
+    <string name="settings_playback_still_watching_threshold_value">After %1$d episodes</string>
 </resources>

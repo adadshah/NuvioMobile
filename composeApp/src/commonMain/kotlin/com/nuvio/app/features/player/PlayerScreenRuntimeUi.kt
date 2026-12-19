@@ -655,6 +655,13 @@ private fun BoxScope.RenderPlaybackOverlays(
                 args.onBack()
             },
         )
+        StillWatchingPrompt(
+            countdownSec = stillWatchingCountdown,
+            nextEpisode = nextEpisodeInfo,
+            onContinue = { onStillWatchingContinue() },
+            onExit = { exitFromStillWatching() },
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 

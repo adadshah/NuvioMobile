@@ -516,11 +516,17 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
         settings = playerSettingsUiState,
         currentStreamBingeGroup = currentStreamBingeGroup,
         onDownloadedEpisodeSelected = { item, episode ->
-            if (isCurrentRequest()) switchToDownloadedEpisode(item, episode)
+            if (isCurrentRequest()) {
+                nextEpisodeSwitchIsAutoPlay = automatic
+                switchToDownloadedEpisode(item, episode)
+            }
         },
         onEpisodeStreamSelected = { stream, episode, tried ->
             // Auto source selection picked it, whether or not the user asked for the episode.
-            if (isCurrentRequest()) switchToEpisodeStream(stream, episode, autoSelection = tried)
+            if (isCurrentRequest()) {
+                nextEpisodeSwitchIsAutoPlay = automatic
+                switchToEpisodeStream(stream, episode, autoSelection = tried)
+            }
         },
         onManualSelectionRequired = { nextVideo ->
             if (isCurrentRequest()) {
@@ -578,6 +584,11 @@ internal fun PlayerScreenRuntime.openEpisodesPanel() {
 private data class EpisodeResume(val positionMs: Long, val fraction: Float?)
 
 private fun PlayerScreenRuntime.resetEpisodePanelAndNextEpisodeState() {
+    // Every episode switch passes here: count auto-played episodes in a row for
+    // "Are you still watching?"; one the viewer picked starts the count again.
+    consecutiveAutoPlayCount = nextConsecutiveAutoPlayCount(consecutiveAutoPlayCount, nextEpisodeSwitchIsAutoPlay)
+    nextEpisodeSwitchIsAutoPlay = false
+    dismissStillWatchingPrompt()
     showNextEpisodeCard = false
     showSourcesPanel = false
     showEpisodesPanel = false

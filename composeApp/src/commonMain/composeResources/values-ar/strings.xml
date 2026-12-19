@@ -2527,4 +2527,12 @@
     <string name="subtitle_shadow_opacity">عتامة الظل</string>
     <string name="subtitle_shadow_size">حجم الظل</string>
     <string name="subtitle_reset_appearance">إعادة ضبط المظهر</string>
+    <string name="player_still_watching_title">هل ما زلت تشاهد؟</string>
+    <string name="player_still_watching_continue">تشغيل</string>
+    <string name="player_still_watching_exit">خروج</string>
+    <string name="player_still_watching_countdown">سيتوقف خلال %1$d</string>
+    <string name="settings_playback_still_watching">هل ما زلت تشاهد؟</string>
+    <string name="settings_playback_still_watching_description">إيقاف مؤقت والسؤال بعد تشغيل عدة حلقات تلقائياً على التوالي.</string>
+    <string name="settings_playback_still_watching_threshold">عدد الحلقات</string>
+    <string name="settings_playback_still_watching_threshold_value">بعد %1$d حلقات</string>
 </resources>

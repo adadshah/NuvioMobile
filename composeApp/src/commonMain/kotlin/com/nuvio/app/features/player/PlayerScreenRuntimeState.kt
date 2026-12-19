@@ -224,6 +224,13 @@ internal class PlayerScreenRuntime(
     var nextEpisodeAutoPlayAutomatic by mutableStateOf(false)
     var nextEpisodePreloadJob by mutableStateOf<Job?>(null)
     var nextEpisodePreloadTriggered by mutableStateOf(false)
+    /** Episodes started by auto-play in a row in this player; any episode the viewer picks resets it. */
+    var consecutiveAutoPlayCount = 0
+    /** Set just before an auto-played episode switch, read where every episode switch passes. */
+    var nextEpisodeSwitchIsAutoPlay = false
+    /** "Are you still watching?" seconds left; null when the prompt is not shown. */
+    var stillWatchingCountdown by mutableStateOf<Int?>(null)
+    var stillWatchingJob: Job? = null
     var pendingP2pSwitch by mutableStateOf<PendingPlayerP2pSwitch?>(null)
     var credentialRefreshJob by mutableStateOf<Job?>(null)
     var credentialRefreshAttemptedSourceUrl by mutableStateOf<String?>(null)

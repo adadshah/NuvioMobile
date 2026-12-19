@@ -850,8 +850,23 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         playerSettingsUiState.nextEpisodeThresholdMinutesBeforeEnd,
         playerSettingsUiState.streamAutoPlayNextEpisodeEnabled,
         nextEpisodeCardDismissed,
+        playerSettingsUiState.stillWatchingEnabled,
+        playerSettingsUiState.stillWatchingEpisodeThreshold,
     ) {
+        // While "Are you still watching?" is up, the viewer's answer decides what happens next.
+        if (stillWatchingCountdown != null) return@LaunchedEffect
         val shouldShow = nextEpisodeInfo != null && !nextEpisodeCardDismissed && isAtNextEpisodeThreshold()
+        if (shouldShow && !isPartyControlLocked && shouldEnterStillWatchingPrompt(
+                stillWatchingEnabled = playerSettingsUiState.stillWatchingEnabled,
+                autoPlayNextEpisodeEnabled = playerSettingsUiState.streamAutoPlayNextEpisodeEnabled,
+                nextEpisodeHasAired = nextEpisodeInfo?.hasAired == true,
+                consecutiveAutoPlayCount = consecutiveAutoPlayCount,
+                threshold = playerSettingsUiState.stillWatchingEpisodeThreshold,
+            )
+        ) {
+            enterStillWatchingPrompt()
+            return@LaunchedEffect
+        }
         if (nextEpisodeAutoPlayAutomatic &&
             (!shouldShow || !playerSettingsUiState.streamAutoPlayNextEpisodeEnabled)
         ) {
