@@ -34,6 +34,8 @@ internal val CROSS_PLATFORM_SHARED_SETTINGS: List<SharedSetting> = listOf(
     SharedSetting("player_settings", "secondary_preferred_audio_language", "player_settings"),
     SharedSetting("player_settings", "show_player_loading_status", "player_settings"),
     SharedSetting("player_settings", "skip_intro_enabled", "player_settings"),
+    SharedSetting("player_settings", "still_watching_enabled", "player_settings"),
+    SharedSetting("player_settings", "still_watching_episode_threshold", "player_settings"),
     SharedSetting("player_settings", "stream_auto_play_fallback_max_sources", "player_settings"),
     SharedSetting("player_settings", "stream_auto_play_fallback_on_failure", "player_settings"),
     SharedSetting("player_settings", "stream_auto_play_fallback_startup_timeout_seconds", "player_settings"),

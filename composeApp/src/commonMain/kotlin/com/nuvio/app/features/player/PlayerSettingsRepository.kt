@@ -105,6 +105,9 @@ data class PlayerSettingsUiState(
     val nextEpisodeThresholdPercent: Float = 99f,
     val nextEpisodeThresholdMinutesBeforeEnd: Float = 2f,
     val preloadNextEpisodeSources: Boolean = false,
+    /** "Are you still watching?" after this many episodes auto-played in a row (2–6). */
+    val stillWatchingEnabled: Boolean = false,
+    val stillWatchingEpisodeThreshold: Int = STILL_WATCHING_DEFAULT_THRESHOLD,
     val useLibass: Boolean = true,
     val libassRenderType: String = "CUES",
     val libassRenderScale: String = "FULL",
@@ -221,6 +224,8 @@ object PlayerSettingsRepository {
     private var nextEpisodeThresholdPercent = 99f
     private var nextEpisodeThresholdMinutesBeforeEnd = 2f
     private var preloadNextEpisodeSources = false
+    private var stillWatchingEnabled = false
+    private var stillWatchingEpisodeThreshold = STILL_WATCHING_DEFAULT_THRESHOLD
     private var useLibass = true
     private var libassRenderType = "OVERLAY_OPEN_GL"
     private var libassRenderScale = "FULL"
@@ -325,6 +330,8 @@ object PlayerSettingsRepository {
         nextEpisodeThresholdPercent = 99f
         nextEpisodeThresholdMinutesBeforeEnd = 2f
         preloadNextEpisodeSources = false
+        stillWatchingEnabled = false
+        stillWatchingEpisodeThreshold = STILL_WATCHING_DEFAULT_THRESHOLD
         useLibass = true
         libassRenderType = "OVERLAY_OPEN_GL"
         libassRenderScale = "FULL"
@@ -502,6 +509,10 @@ object PlayerSettingsRepository {
         nextEpisodeThresholdPercent = PlayerSettingsStorage.loadNextEpisodeThresholdPercent() ?: 99f
         nextEpisodeThresholdMinutesBeforeEnd = PlayerSettingsStorage.loadNextEpisodeThresholdMinutesBeforeEnd() ?: 2f
         preloadNextEpisodeSources = PlayerSettingsStorage.loadPreloadNextEpisodeSources() ?: false
+        stillWatchingEnabled = PlayerSettingsStorage.loadStillWatchingEnabled() ?: false
+        stillWatchingEpisodeThreshold = normalizeStillWatchingThreshold(
+            PlayerSettingsStorage.loadStillWatchingEpisodeThreshold() ?: STILL_WATCHING_DEFAULT_THRESHOLD
+        )
         useLibass = PlayerSettingsStorage.loadUseLibass() ?: true
         libassRenderType = PlayerSettingsStorage.loadLibassRenderType() ?: "CUES"
         libassRenderScale = PlayerSettingsStorage.loadLibassRenderScale() ?: "FULL"
@@ -1183,6 +1194,23 @@ object PlayerSettingsRepository {
         PlayerSettingsStorage.savePreloadNextEpisodeSources(enabled)
     }
 
+    fun setStillWatchingEnabled(enabled: Boolean) {
+        ensureLoaded()
+        if (stillWatchingEnabled == enabled) return
+        stillWatchingEnabled = enabled
+        publish()
+        PlayerSettingsStorage.saveStillWatchingEnabled(enabled)
+    }
+
+    fun setStillWatchingEpisodeThreshold(threshold: Int) {
+        ensureLoaded()
+        val normalized = normalizeStillWatchingThreshold(threshold)
+        if (stillWatchingEpisodeThreshold == normalized) return
+        stillWatchingEpisodeThreshold = normalized
+        publish()
+        PlayerSettingsStorage.saveStillWatchingEpisodeThreshold(normalized)
+    }
+
     fun setUseLibass(enabled: Boolean) {
         ensureLoaded()
         if (useLibass == enabled) return
@@ -1454,6 +1482,8 @@ object PlayerSettingsRepository {
             nextEpisodeThresholdPercent = nextEpisodeThresholdPercent,
             nextEpisodeThresholdMinutesBeforeEnd = nextEpisodeThresholdMinutesBeforeEnd,
             preloadNextEpisodeSources = preloadNextEpisodeSources,
+            stillWatchingEnabled = stillWatchingEnabled,
+            stillWatchingEpisodeThreshold = stillWatchingEpisodeThreshold,
             useLibass = useLibass,
             libassRenderType = libassRenderType,
             libassRenderScale = libassRenderScale,
@@ -1484,3 +1514,11 @@ object PlayerSettingsRepository {
         }
     }
 }
+
+/** Same range and default as the TV apps (MoseyoAndroidTV, the Hisense app). */
+const val STILL_WATCHING_DEFAULT_THRESHOLD = 3
+const val STILL_WATCHING_MIN_THRESHOLD = 2
+const val STILL_WATCHING_MAX_THRESHOLD = 6
+
+fun normalizeStillWatchingThreshold(value: Int): Int =
+    value.coerceIn(STILL_WATCHING_MIN_THRESHOLD, STILL_WATCHING_MAX_THRESHOLD)
