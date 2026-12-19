@@ -89,6 +89,37 @@ internal fun PlaybackUpNextSettings(
                     onCheckedChange = PlayerSettingsRepository::setPreloadNextEpisodeSources,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_playback_still_watching),
+                    description = stringResource(Res.string.settings_playback_still_watching_description),
+                    checked = settings.stillWatchingEnabled,
+                    isTablet = isTablet,
+                    onCheckedChange = PlayerSettingsRepository::setStillWatchingEnabled,
+                )
+                if (settings.stillWatchingEnabled) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    var showStillWatchingThresholdDialog by remember { mutableStateOf(false) }
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.settings_playback_still_watching_threshold),
+                        description = stringResource(
+                            Res.string.settings_playback_still_watching_threshold_value,
+                            settings.stillWatchingEpisodeThreshold,
+                        ),
+                        isTablet = isTablet,
+                        onClick = { showStillWatchingThresholdDialog = true },
+                    )
+                    if (showStillWatchingThresholdDialog) {
+                        StillWatchingThresholdDialog(
+                            selected = settings.stillWatchingEpisodeThreshold,
+                            onSelect = {
+                                PlayerSettingsRepository.setStillWatchingEpisodeThreshold(it)
+                                showStillWatchingThresholdDialog = false
+                            },
+                            onDismiss = { showStillWatchingThresholdDialog = false },
+                        )
+                    }
+                }
+                SettingsGroupDivider(isTablet = isTablet)
                 var showThresholdModeDialog by remember { mutableStateOf(false) }
                 SettingsNavigationRow(
                     title = stringResource(Res.string.settings_playback_threshold_mode),
@@ -258,3 +289,29 @@ private val com.nuvio.app.features.player.skip.NextEpisodeThresholdMode.labelRes
         com.nuvio.app.features.player.skip.NextEpisodeThresholdMode.MINUTES_BEFORE_END ->
             Res.string.settings_playback_threshold_mode_minutes_before_end
     }
+
+@Composable
+private fun StillWatchingThresholdDialog(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    DialogSurface(
+        onDismissRequest = onDismiss,
+        title = stringResource(Res.string.settings_playback_still_watching_threshold),
+    ) {
+        (com.nuvio.app.features.player.STILL_WATCHING_MIN_THRESHOLD..com.nuvio.app.features.player.STILL_WATCHING_MAX_THRESHOLD).forEach { count ->
+            DialogOption(
+                text = stringResource(Res.string.settings_playback_still_watching_threshold_value, count),
+                selected = count == selected,
+                onClick = { onSelect(count) },
+            )
+        }
+        DialogButtons {
+            DialogButton(
+                text = stringResource(Res.string.action_done),
+                onClick = onDismiss,
+            )
+        }
+    }
+}
