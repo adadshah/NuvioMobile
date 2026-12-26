@@ -1,5 +1,8 @@
 package com.nuvio.app.features.player
 
+import androidx.compose.runtime.collectAsState
+import com.nuvio.app.features.autosync.AutoSyncPreferencesRepository
+import com.nuvio.app.features.autosync.SmartSubtitleRules
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -133,7 +136,15 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
         runtime.episodeStreamsRepoState = episodeStreamsRepoState
         runtime.metaUiState = metaUiState
         runtime.addonsUiState = addonsUiState
+        // Smart subtitles: subtitles known to be machine/AI translated are never listed or picked.
+        val smartSubtitles = remember { AutoSyncPreferencesRepository.ensureLoaded(); AutoSyncPreferencesRepository.smartSubtitles }
+            .collectAsState().value
         runtime.addonSubtitles = mergeStreamAndAddonSubtitles(addonSubtitles, runtime.externalSubtitles)
+            .let { subtitles ->
+                if (!smartSubtitles) subtitles else subtitles.filterNot {
+                    SmartSubtitleRules.isMachineTranslated(it.display, it.label, it.id, it.url)
+                }
+            }
         runtime.isLoadingAddonSubtitles = isLoadingAddonSubtitles
         runtime.horizontalSafePadding = horizontalSafePadding
         runtime.metrics = metrics

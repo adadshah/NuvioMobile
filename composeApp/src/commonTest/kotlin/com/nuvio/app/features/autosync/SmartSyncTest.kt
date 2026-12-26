@@ -168,4 +168,13 @@ class SmartSyncTest {
         val real = listOf(SubtitleSyncCue(0, 1_500, "a"), SubtitleSyncCue(4_000, 6_000, "b"), SubtitleSyncCue(9_000, 9_800, "c"))
         assertEquals(real, withRealisticLineEnds(real))
     }
+
+    @Test
+    fun machineTranslatedSubtitlesAreRecognised() {
+        assertTrue(SmartSubtitleRules.isMachineTranslated("Little.Fockers.2010.1080p.BluRay vtwin88cube"))
+        assertTrue(SmartSubtitleRules.isMachineTranslated(null, "Arabic (AI translated)"))
+        assertTrue(SmartSubtitleRules.isMachineTranslated("Machine-Translated", null))
+        assertTrue(!SmartSubtitleRules.isMachineTranslated("Little.Fockers.2010.BluRay.mora", "https://x/ara/4101549.srt"))
+        assertTrue(!SmartSubtitleRules.isMachineTranslated("Said trained"))
+    }
 }
