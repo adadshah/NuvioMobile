@@ -1,0 +1,67 @@
+name: Smart subtitles check (tests only, publishes nothing)
+
+# Compiles the shared code and runs the Smart subtitles tests. No APK, no IPA, no release,
+# no SideStore update: started by hand only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-subtitles-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Compile and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare runtime properties
+        env:
+          LOCAL_PROPERTIES_BASE64: ${{ secrets.NUVIO_LOCAL_PROPERTIES_BASE64 }}
+        run: |
+          if [ -n "$LOCAL_PROPERTIES_BASE64" ]; then
+            printf '%s' "$LOCAL_PROPERTIES_BASE64" | base64 --decode > local.properties
+            sed -i -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE)[[:space:]]*=/d' local.properties
+          else
+            touch local.properties
+          fi
+
+      - name: Find the shared-code test task
+        id: task
+        run: |
+          ./gradlew :composeApp:tasks --all -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore > tasks.txt
+          grep -iE "^test[A-Za-z]*(HostTest|UnitTest)" tasks.txt | head -20 || true
+          task=$(grep -oiE "^testAndroidHostTest\b|^testFullDebugUnitTest\b|^testDebugUnitTest\b" tasks.txt | head -1)
+          echo "Using: ${task}"
+          echo "name=${task}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Smart subtitles tests
+        run: >
+          ./gradlew :composeApp:${{ steps.task.outputs.name }}
+          -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore
+          --tests 'com.nuvio.app.features.autosync.SmartSync*'
+          --tests 'com.nuvio.app.features.player.StillWatchingRulesTest'
+          --stacktrace
+
+      - name: Test report (on failure)
+        if: failure()
+        run: |
+          for f in $(find composeApp/build/test-results -name 'TEST-*.xml' 2>/dev/null); do
+            grep -l "<failure" "$f" >/dev/null && sed -n '1,200p' "$f"
+          done || true
