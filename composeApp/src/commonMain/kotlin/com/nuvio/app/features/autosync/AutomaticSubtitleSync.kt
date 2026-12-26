@@ -176,10 +176,22 @@ internal object AutomaticSubtitleSync {
             allowLiveReference = allowLiveReference,
         )?.let { return it }
         currentCoroutineContext().ensureActive()
-        // Nothing to compare against: the extra fits and the other subtitles cannot help either.
+        if (firstOutcome == AutoSyncAnalysisOutcome.SUBTITLE_UNAVAILABLE) {
+            firstOutcome?.let { onAnalysisOutcome?.invoke(it) }
+            return null
+        }
+        // The video has no subtitle of its own to sync against: the Hisense app's last resort,
+        // a vote among the subtitles (only for one the app picked itself).
         if (firstOutcome == AutoSyncAnalysisOutcome.NO_SUBTITLE_TRACKS ||
-            firstOutcome == AutoSyncAnalysisOutcome.SUBTITLE_UNAVAILABLE
+            firstOutcome == AutoSyncAnalysisOutcome.NO_USABLE_REFERENCE
         ) {
+            smartConsensus(
+                selectedSubtitleUrl = selectedSubtitleUrl,
+                selectedSubtitleHeaders = selectedSubtitleHeaders,
+                preferredLanguage = preferredLanguage,
+                alternatives = alternativeSubtitles,
+                alternativesProvider = alternativeSubtitlesProvider,
+            )?.let { return it }
             firstOutcome?.let { onAnalysisOutcome?.invoke(it) }
             return null
         }
@@ -254,6 +266,87 @@ internal object AutomaticSubtitleSync {
         }
         return null
     }
+
+    /**
+     * Smart subtitles' vote, when the video has nothing to sync against: up to 10 other
+     * subtitles of this language (never machine-translated ones) are downloaded, 3 at a time,
+     * and the one whose line timings agree with the most others is chosen, unchanged. Only
+     * when the app picked the subtitle itself (alternatives were offered); a viewer's pick is
+     * never replaced.
+     */
+    private suspend fun smartConsensus(
+        selectedSubtitleUrl: String,
+        selectedSubtitleHeaders: Map<String, String>,
+        preferredLanguage: String?,
+        alternatives: List<AutoSyncSubtitleCandidate>,
+        alternativesProvider: (() -> List<AutoSyncSubtitleCandidate>)?,
+    ): AutoSyncResolvedTimeline? {
+        if (alternatives.isEmpty() && alternativesProvider == null) return null
+        val pool = (alternatives + (alternativesProvider?.invoke() ?: emptyList()))
+            .filter { it.url.isNotBlank() && it.url != selectedSubtitleUrl }
+            .filterNot(SmartSubtitleRules::isMachineTranslated)
+            .distinctBy { it.url }
+            .take(SMART_CONSENSUS_MAX)
+        if (pool.isEmpty()) return null
+        val selected = loadSelectedSubtitle(
+            url = selectedSubtitleUrl,
+            headers = selectedSubtitleHeaders,
+            languageHint = preferredLanguage,
+        )
+        val permits = Semaphore(SMART_CONSENSUS_DOWNLOADS_AT_ONCE)
+        val loaded = supervisorScope {
+            pool.map { candidate ->
+                async {
+                    permits.withPermit {
+                        runCatching {
+                            loadSelectedSubtitle(
+                                url = candidate.url,
+                                headers = emptyMap(),
+                                languageHint = preferredLanguage,
+                            )
+                        }.getOrNull()
+                    }
+                }
+            }.awaitAll()
+        }
+        currentCoroutineContext().ensureActive()
+        fun startsOf(cues: List<SubtitleSyncCue>) = cues.map { it.startTimeMs }.filter { it >= 0 }.sorted().toLongArray()
+        val entries = buildList {
+            selected?.let { add(SmartSyncConsensus.Entry(selectedSubtitleUrl, startsOf(it.cues), candidate = true, order = -1)) }
+            pool.forEachIndexed { index, candidate ->
+                loaded[index]?.let { add(SmartSyncConsensus.Entry(candidate.url, startsOf(it.cues), candidate = true, order = index)) }
+            }
+        }
+        val winner = withContext(autoSyncCpuDispatcher) { SmartSyncConsensus.pick(entries) } ?: return null
+        if (winner.key == selectedSubtitleUrl) return null
+        val winning = loaded[pool.indexOfFirst { it.url == winner.key }] ?: return null
+        val unchanged = normalizeSmartSyncCues(winning.cues).map { cue ->
+            AutoSyncRetimedCue(
+                originalStartTimeMs = cue.startTimeMs,
+                originalEndTimeMs = cue.endTimeMs,
+                startTimeMs = cue.startTimeMs,
+                endTimeMs = cue.endTimeMs,
+            )
+        }
+        return AutoSyncResolvedTimeline(
+            subtitleUrl = winner.key,
+            subtitleHeaders = emptyMap(),
+            subtitleBody = winning.rawBody,
+            timeline = SmartSyncFit(
+                confident = true,
+                source = "consensus",
+                scale = 1.0,
+                interceptMs = 0,
+                ratio = 1.0,
+                chance = 0.0,
+                segments = 1,
+                cues = unchanged,
+            ).toTimelineRetimeResult(),
+        )
+    }
+
+    private const val SMART_CONSENSUS_MAX = 10
+    private const val SMART_CONSENSUS_DOWNLOADS_AT_ONCE = 3
 
     /** The video's lines as talking time: real lengths estimated when lines run into each other. */
     private fun talkingReference(cues: List<SubtitleSyncCue>): List<SubtitleSyncCue> =

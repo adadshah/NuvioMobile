@@ -177,4 +177,27 @@ class SmartSyncTest {
         assertTrue(!SmartSubtitleRules.isMachineTranslated("Little.Fockers.2010.BluRay.mora", "https://x/ara/4101549.srt"))
         assertTrue(!SmartSubtitleRules.isMachineTranslated("Said trained"))
     }
+
+    @Test
+    fun voteChoosesTheSubtitleMostOthersAgreeWith() {
+        val g = Generator(seed = 21)
+        val release = g.episode(300).map { it.s.toLong() }
+        fun noisy(shiftMs: Long) = release.map { it + shiftMs + ((g.rnd() - 0.5) * 120).toLong() }.sorted().toLongArray()
+        val otherRelease = g.episode(300, 3800.0).map { it.s.toLong() }.toLongArray()
+        val entries = listOf(
+            SmartSyncConsensus.Entry("selected-other-cut", otherRelease, candidate = true, order = -1),
+            SmartSyncConsensus.Entry("a", noisy(0), candidate = true, order = 0),
+            SmartSyncConsensus.Entry("b", noisy(0), candidate = true, order = 1),
+            SmartSyncConsensus.Entry("c", noisy(0), candidate = true, order = 2),
+        )
+        val winner = SmartSyncConsensus.pick(entries)
+        assertEquals("a", winner?.key)
+        assertEquals(2, winner?.votes)
+        // Nobody agrees with anybody: no guess.
+        val loners = listOf(
+            SmartSyncConsensus.Entry("x", g.episode(300).map { it.s.toLong() }.toLongArray(), true, 0),
+            SmartSyncConsensus.Entry("y", g.episode(300, 3800.0).map { it.s.toLong() }.toLongArray(), true, 1),
+        )
+        assertEquals(null, SmartSyncConsensus.pick(loners))
+    }
 }
