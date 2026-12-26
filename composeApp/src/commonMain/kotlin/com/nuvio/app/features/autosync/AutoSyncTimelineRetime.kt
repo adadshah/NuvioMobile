@@ -2341,6 +2341,11 @@ internal data class AutoSyncTimelineRetimeResult(
  * transform is linear, so the extremes are at the first and last cue.
  */
 internal fun AutoSyncTimelineRetimeResult.maxAlignmentShiftMs(): Double {
+    // Smart subtitles' piecewise and talking-time fits shift lines by different amounts:
+    // the largest correction is the largest per-line one.
+    if (alignmentSource.startsWith("piecewise") || alignmentSource == "overlap") {
+        return cues.maxOfOrNull { abs(it.startTimeMs - it.originalStartTimeMs).toDouble() } ?: 0.0
+    }
     fun shiftAt(timeMs: Long): Double =
         abs((alignmentScale - 1.0) * timeMs + alignmentInterceptMs)
     val first = cues.firstOrNull()?.originalStartTimeMs ?: return abs(alignmentInterceptMs)

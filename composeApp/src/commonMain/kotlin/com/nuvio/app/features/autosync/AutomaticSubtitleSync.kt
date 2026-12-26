@@ -90,7 +90,179 @@ internal object AutomaticSubtitleSync {
         AutoSyncLruCache<ParsedSubtitleCacheKey, CachedParsedSubtitle>(MAX_PARSED_SUBTITLE_CACHE_ENTRIES)
     private val referenceActivityLock = SynchronizedObject()
 
+    /**
+     * The one entry point the players call. Runs exactly one engine: Classic (the phone's own
+     * AutoSync, unchanged) or, when the profile chose it, Smart subtitles. Never both.
+     */
     suspend fun findTimelineRetime(
+        sourceKey: String,
+        selectedSubtitleUrl: String,
+        selectedSubtitleHeaders: Map<String, String>,
+        selectedSubtitleBodyDeferred: Deferred<String?>? = null,
+        preferredLanguage: String?,
+        alternativeSubtitles: List<AutoSyncSubtitleCandidate> = emptyList(),
+        alternativeSubtitlesProvider: (() -> List<AutoSyncSubtitleCandidate>)? = null,
+        onReferenceReady: () -> Unit = {},
+        onNoSubtitleTracks: () -> Unit = {},
+        onAnalysisOutcome: ((AutoSyncAnalysisOutcome) -> Unit)? = null,
+        sourceHeaders: Map<String, String> = emptyMap(),
+        allowLiveReference: Boolean = true,
+    ): AutoSyncResolvedTimeline? {
+        AutoSyncPreferencesRepository.ensureLoaded()
+        if (!AutoSyncPreferencesRepository.smartSubtitles.value) {
+            return findTimelineRetimeClassic(
+                sourceKey = sourceKey,
+                selectedSubtitleUrl = selectedSubtitleUrl,
+                selectedSubtitleHeaders = selectedSubtitleHeaders,
+                selectedSubtitleBodyDeferred = selectedSubtitleBodyDeferred,
+                preferredLanguage = preferredLanguage,
+                alternativeSubtitles = alternativeSubtitles,
+                alternativeSubtitlesProvider = alternativeSubtitlesProvider,
+                onReferenceReady = onReferenceReady,
+                onNoSubtitleTracks = onNoSubtitleTracks,
+                onAnalysisOutcome = onAnalysisOutcome,
+                sourceHeaders = sourceHeaders,
+                allowLiveReference = allowLiveReference,
+            )
+        }
+        return findTimelineRetimeSmart(
+            sourceKey = sourceKey,
+            selectedSubtitleUrl = selectedSubtitleUrl,
+            selectedSubtitleHeaders = selectedSubtitleHeaders,
+            selectedSubtitleBodyDeferred = selectedSubtitleBodyDeferred,
+            preferredLanguage = preferredLanguage,
+            alternativeSubtitles = alternativeSubtitles,
+            alternativeSubtitlesProvider = alternativeSubtitlesProvider,
+            onReferenceReady = onReferenceReady,
+            onNoSubtitleTracks = onNoSubtitleTracks,
+            onAnalysisOutcome = onAnalysisOutcome,
+            sourceHeaders = sourceHeaders,
+            allowLiveReference = allowLiveReference,
+        )
+    }
+
+    /**
+     * Smart subtitles, in the Hisense app's order:
+     *  1. the one-shift/stretch fit on the chosen subtitle (the same V2 fit as Classic),
+     *  2. the piecewise fit (timing jumps part-way),
+     *  3. the talking-time aligner (lines cut differently, any shifts and frame rates),
+     *  4. only then the other subtitles of that language, never a machine-translated one.
+     */
+    private suspend fun findTimelineRetimeSmart(
+        sourceKey: String,
+        selectedSubtitleUrl: String,
+        selectedSubtitleHeaders: Map<String, String>,
+        selectedSubtitleBodyDeferred: Deferred<String?>?,
+        preferredLanguage: String?,
+        alternativeSubtitles: List<AutoSyncSubtitleCandidate>,
+        alternativeSubtitlesProvider: (() -> List<AutoSyncSubtitleCandidate>)?,
+        onReferenceReady: () -> Unit,
+        onNoSubtitleTracks: () -> Unit,
+        onAnalysisOutcome: ((AutoSyncAnalysisOutcome) -> Unit)?,
+        sourceHeaders: Map<String, String>,
+        allowLiveReference: Boolean,
+    ): AutoSyncResolvedTimeline? {
+        var firstOutcome: AutoSyncAnalysisOutcome? = null
+        findTimelineRetimeClassic(
+            sourceKey = sourceKey,
+            selectedSubtitleUrl = selectedSubtitleUrl,
+            selectedSubtitleHeaders = selectedSubtitleHeaders,
+            selectedSubtitleBodyDeferred = selectedSubtitleBodyDeferred,
+            preferredLanguage = preferredLanguage,
+            onReferenceReady = onReferenceReady,
+            onNoSubtitleTracks = onNoSubtitleTracks,
+            onAnalysisOutcome = { firstOutcome = it },
+            sourceHeaders = sourceHeaders,
+            allowLiveReference = allowLiveReference,
+        )?.let { return it }
+        currentCoroutineContext().ensureActive()
+        // Nothing to compare against: the extra fits and the other subtitles cannot help either.
+        if (firstOutcome == AutoSyncAnalysisOutcome.NO_SUBTITLE_TRACKS ||
+            firstOutcome == AutoSyncAnalysisOutcome.SUBTITLE_UNAVAILABLE
+        ) {
+            firstOutcome?.let { onAnalysisOutcome?.invoke(it) }
+            return null
+        }
+
+        smartExtraFits(
+            sourceKey = sourceKey,
+            sourceHeaders = sourceHeaders,
+            selectedSubtitleUrl = selectedSubtitleUrl,
+            selectedSubtitleHeaders = selectedSubtitleHeaders,
+            preferredLanguage = preferredLanguage,
+        )?.let { return it }
+        currentCoroutineContext().ensureActive()
+
+        val humanAlternatives = alternativeSubtitles.filterNot(SmartSubtitleRules::isMachineTranslated)
+        val humanProvider = alternativeSubtitlesProvider?.let { provider ->
+            { provider().filterNot(SmartSubtitleRules::isMachineTranslated) }
+        }
+        if (humanAlternatives.isEmpty() && humanProvider == null) {
+            firstOutcome?.let { onAnalysisOutcome?.invoke(it) }
+            return null
+        }
+        return findTimelineRetimeClassic(
+            sourceKey = sourceKey,
+            selectedSubtitleUrl = selectedSubtitleUrl,
+            selectedSubtitleHeaders = selectedSubtitleHeaders,
+            selectedSubtitleBodyDeferred = selectedSubtitleBodyDeferred,
+            preferredLanguage = preferredLanguage,
+            alternativeSubtitles = humanAlternatives,
+            alternativeSubtitlesProvider = humanProvider,
+            onAnalysisOutcome = onAnalysisOutcome,
+            sourceHeaders = sourceHeaders,
+            allowLiveReference = allowLiveReference,
+        )
+    }
+
+    /** Smart subtitles steps 2 and 3, against the video's own subtitle tracks. */
+    private suspend fun smartExtraFits(
+        sourceKey: String,
+        sourceHeaders: Map<String, String>,
+        selectedSubtitleUrl: String,
+        selectedSubtitleHeaders: Map<String, String>,
+        preferredLanguage: String?,
+    ): AutoSyncResolvedTimeline? {
+        val timeline = EmbeddedSubtitleTimelineLoader.load(sourceKey, sourceHeaders) ?: return null
+        val loaded = loadSelectedSubtitle(
+            url = selectedSubtitleUrl,
+            headers = selectedSubtitleHeaders,
+            languageHint = preferredLanguage,
+        ) ?: return null
+        if (loaded.cues.size < SMART_MIN_LINES) return null
+        val references = timeline.tracks
+            .filter { !it.sampled && it.cues.size >= SMART_MIN_LINES }
+            .sortedByDescending { track ->
+                if (!preferredLanguage.isNullOrBlank() &&
+                    SubtitleLanguageMatching.matchesLanguageCode(track.language, preferredLanguage)
+                ) 1 else 0
+            }
+            .take(SMART_MAX_REFERENCES)
+        for (reference in references) {
+            currentCoroutineContext().ensureActive()
+            val fit = withContext(autoSyncCpuDispatcher) {
+                SmartSyncPiecewise.find(reference.cues, loaded.cues)?.takeIf { it.confident }
+                    ?: SmartSyncOverlapAligner.find(talkingReference(reference.cues), loaded.cues)
+                        ?.takeIf { it.confident }
+            } ?: continue
+            return AutoSyncResolvedTimeline(
+                subtitleUrl = selectedSubtitleUrl,
+                subtitleHeaders = selectedSubtitleHeaders,
+                subtitleBody = loaded.rawBody,
+                timeline = fit.toTimelineRetimeResult(),
+            )
+        }
+        return null
+    }
+
+    /** The video's lines as talking time: real lengths estimated when lines run into each other. */
+    private fun talkingReference(cues: List<SubtitleSyncCue>): List<SubtitleSyncCue> =
+        if (cues.any { it.text.isNotBlank() }) withRealisticLineEnds(cues) else cues
+
+    private const val SMART_MIN_LINES = 20
+    private const val SMART_MAX_REFERENCES = 2
+
+    private suspend fun findTimelineRetimeClassic(
         sourceKey: String,
         selectedSubtitleUrl: String,
         selectedSubtitleHeaders: Map<String, String>,
