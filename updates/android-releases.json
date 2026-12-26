@@ -1,5 +1,39 @@
 [
   {
+    "tag_name": "android-1.1.0-beta.29-b194",
+    "name": "Moseyo for Android 1.1.0-beta.29 (build 194)",
+    "body": "Moseyo for Android phones, same features as the iOS 1.1.0-beta.29 build 194. Install the **arm64-v8a** APK on most phones. Built from d73ef65c53dd1cb93d1dae62333a31136e096b27.",
+    "draft": false,
+    "prerelease": false,
+    "html_url": "https://github.com/adadshah/NuvioMobile/releases/tag/android-1.1.0-beta.29-b194",
+    "assets": [
+      {
+        "name": "Moseyo-1.1.0-beta.29-android-arm64-v8a.apk",
+        "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.29-b194/Moseyo-1.1.0-beta.29-android-arm64-v8a.apk",
+        "size": 51452553,
+        "content_type": "application/vnd.android.package-archive"
+      },
+      {
+        "name": "Moseyo-1.1.0-beta.29-android-armeabi-v7a.apk",
+        "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.29-b194/Moseyo-1.1.0-beta.29-android-armeabi-v7a.apk",
+        "size": 49137961,
+        "content_type": "application/vnd.android.package-archive"
+      },
+      {
+        "name": "Moseyo-1.1.0-beta.29-android-x86.apk",
+        "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.29-b194/Moseyo-1.1.0-beta.29-android-x86.apk",
+        "size": 52480613,
+        "content_type": "application/vnd.android.package-archive"
+      },
+      {
+        "name": "Moseyo-1.1.0-beta.29-android-x86_64.apk",
+        "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.29-b194/Moseyo-1.1.0-beta.29-android-x86_64.apk",
+        "size": 52974623,
+        "content_type": "application/vnd.android.package-archive"
+      }
+    ]
+  },
+  {
     "tag_name": "android-1.1.0-beta.28-b193",
     "name": "Moseyo for Android 1.1.0-beta.28 (build 193)",
     "body": "Moseyo for Android phones, same features as the iOS 1.1.0-beta.28 build 193. Install the **arm64-v8a** APK on most phones. Built from 5dcf6ffa45e5965fe465e33600014adde703c1ef.",
@@ -301,40 +335,6 @@
         "name": "Moseyo-1.1.0-beta.19-android-x86_64.apk",
         "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.19-b184/Moseyo-1.1.0-beta.19-android-x86_64.apk",
         "size": 52943775,
-        "content_type": "application/vnd.android.package-archive"
-      }
-    ]
-  },
-  {
-    "tag_name": "android-1.1.0-beta.18-b183",
-    "name": "Moseyo for Android 1.1.0-beta.18 (build 183)",
-    "body": "Moseyo for Android phones, same features as the iOS 1.1.0-beta.18 build 183. Install the **arm64-v8a** APK on most phones. Built from 107b5d46533daad7a686960706bee214abfd39e1.",
-    "draft": false,
-    "prerelease": false,
-    "html_url": "https://github.com/adadshah/NuvioMobile/releases/tag/android-1.1.0-beta.18-b183",
-    "assets": [
-      {
-        "name": "Moseyo-1.1.0-beta.18-android-arm64-v8a.apk",
-        "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.18-b183/Moseyo-1.1.0-beta.18-android-arm64-v8a.apk",
-        "size": 51420373,
-        "content_type": "application/vnd.android.package-archive"
-      },
-      {
-        "name": "Moseyo-1.1.0-beta.18-android-armeabi-v7a.apk",
-        "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.18-b183/Moseyo-1.1.0-beta.18-android-armeabi-v7a.apk",
-        "size": 49105785,
-        "content_type": "application/vnd.android.package-archive"
-      },
-      {
-        "name": "Moseyo-1.1.0-beta.18-android-x86.apk",
-        "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.18-b183/Moseyo-1.1.0-beta.18-android-x86.apk",
-        "size": 52448437,
-        "content_type": "application/vnd.android.package-archive"
-      },
-      {
-        "name": "Moseyo-1.1.0-beta.18-android-x86_64.apk",
-        "browser_download_url": "https://github.com/adadshah/NuvioMobile/releases/download/android-1.1.0-beta.18-b183/Moseyo-1.1.0-beta.18-android-x86_64.apk",
-        "size": 52942447,
         "content_type": "application/vnd.android.package-archive"
       }
     ]
