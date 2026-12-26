@@ -16,6 +16,11 @@ import nuvio.composeapp.generated.resources.settings_playback_auto_sync_toleranc
 import nuvio.composeapp.generated.resources.settings_playback_auto_sync_tolerance_value
 import nuvio.composeapp.generated.resources.settings_playback_subtitle_auto_sync
 import nuvio.composeapp.generated.resources.settings_playback_subtitle_auto_sync_description
+import nuvio.composeapp.generated.resources.settings_playback_sync_engine
+import nuvio.composeapp.generated.resources.settings_playback_sync_engine_classic
+import nuvio.composeapp.generated.resources.settings_playback_sync_engine_classic_description
+import nuvio.composeapp.generated.resources.settings_playback_sync_engine_smart
+import nuvio.composeapp.generated.resources.settings_playback_sync_engine_smart_description
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -30,6 +35,10 @@ internal fun AutoSyncPlaybackSettingsRows(
     val aggressiveMode by remember {
         AutoSyncPreferencesRepository.ensureLoaded()
         AutoSyncPreferencesRepository.aggressiveMode
+    }.collectAsStateWithLifecycle()
+    val smartSubtitles by remember {
+        AutoSyncPreferencesRepository.ensureLoaded()
+        AutoSyncPreferencesRepository.smartSubtitles
     }.collectAsStateWithLifecycle()
     val syncToleranceMs by remember {
         AutoSyncPreferencesRepository.ensureLoaded()
@@ -47,6 +56,24 @@ internal fun AutoSyncPlaybackSettingsRows(
         onCheckedChange = AutoSyncPreferencesRepository::setPreferredSubtitleAutoSyncOnStart,
     )
     if (!preferredSubtitleAutoSyncOnStart) return
+    SettingsGroupDivider(isTablet = isTablet)
+    // One engine at a time: Classic (the phone's own) or Smart subtitles (the Hisense app's).
+    SettingsNavigationRow(
+        title = stringResource(
+            Res.string.settings_playback_sync_engine,
+            stringResource(
+                if (smartSubtitles) Res.string.settings_playback_sync_engine_smart
+                else Res.string.settings_playback_sync_engine_classic,
+            ),
+        ),
+        description = stringResource(
+            if (smartSubtitles) Res.string.settings_playback_sync_engine_smart_description
+            else Res.string.settings_playback_sync_engine_classic_description,
+        ),
+        enabled = enabled,
+        isTablet = isTablet,
+        onClick = { AutoSyncPreferencesRepository.setSmartSubtitles(!smartSubtitles) },
+    )
     SettingsGroupDivider(isTablet = isTablet)
     SettingsSwitchRow(
         title = stringResource(

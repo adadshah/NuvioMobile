@@ -2535,4 +2535,9 @@
     <string name="settings_playback_still_watching_description">إيقاف مؤقت والسؤال بعد تشغيل عدة حلقات تلقائياً على التوالي.</string>
     <string name="settings_playback_still_watching_threshold">عدد الحلقات</string>
     <string name="settings_playback_still_watching_threshold_value">بعد %1$d حلقات</string>
+    <string name="settings_playback_sync_engine">محرك المزامنة: %1$s</string>
+    <string name="settings_playback_sync_engine_classic">الكلاسيكي</string>
+    <string name="settings_playback_sync_engine_smart">الترجمة الذكية</string>
+    <string name="settings_playback_sync_engine_classic_description">المزامنة القياسية للتطبيق. اضغط للتبديل إلى الترجمة الذكية.</string>
+    <string name="settings_playback_sync_engine_smart_description">مزامنة مثل تطبيق Moseyo للتلفاز: تتبع قفزات التوقيت والأسطر المقسمة بشكل مختلف، وتجرب الترجمات الأخرى، وتخفي الترجمات الآلية. اضغط للتبديل إلى الكلاسيكي.</string>
 </resources>

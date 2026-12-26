@@ -2621,4 +2621,9 @@
     <string name="settings_playback_still_watching_description">Pause and ask after several episodes auto-play in a row.</string>
     <string name="settings_playback_still_watching_threshold">Episode Threshold</string>
     <string name="settings_playback_still_watching_threshold_value">After %1$d episodes</string>
+    <string name="settings_playback_sync_engine">Sync Engine: %1$s</string>
+    <string name="settings_playback_sync_engine_classic">Classic</string>
+    <string name="settings_playback_sync_engine_smart">Smart subtitles</string>
+    <string name="settings_playback_sync_engine_classic_description">The app&apos;s standard subtitle sync. Tap to switch to Smart subtitles.</string>
+    <string name="settings_playback_sync_engine_smart_description">Syncs like the Moseyo TV app: follows timing jumps and differently split lines, tries the other subtitles, and hides machine-translated ones. Tap to switch to Classic.</string>
 </resources>
