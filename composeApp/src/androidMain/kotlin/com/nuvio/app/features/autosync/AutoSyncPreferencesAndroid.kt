@@ -9,6 +9,7 @@ internal object AutoSyncPreferencesAndroid {
         "preferred_subtitle_auto_sync_on_start"
     private const val aggressiveModeKey = "auto_sync_aggressive_mode"
     private const val syncToleranceMsKey = "auto_sync_tolerance_ms"
+    private const val smartSubtitlesKey = "smart_subtitles_enabled"
 
     fun initialize(context: Context) {
         val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
@@ -49,6 +50,16 @@ internal object AutoSyncPreferencesAndroid {
                 preferences
                     .edit()
                     .putInt(ProfileScopedKey.of(syncToleranceMsKey), toleranceMs)
+                    .apply()
+            },
+            loadSmartSubtitles = {
+                val key = ProfileScopedKey.of(smartSubtitlesKey)
+                if (preferences.contains(key)) preferences.getBoolean(key, false) else null
+            },
+            saveSmartSubtitles = { enabled ->
+                preferences
+                    .edit()
+                    .putBoolean(ProfileScopedKey.of(smartSubtitlesKey), enabled)
                     .apply()
             },
         )

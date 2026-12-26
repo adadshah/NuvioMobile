@@ -8,6 +8,7 @@ internal object AutoSyncPreferencesIos {
     private const val preferredSubtitleAutoSyncOnStartKey = "preferred_subtitle_auto_sync_on_start"
     private const val aggressiveModeKey = "auto_sync_aggressive_mode"
     private const val syncToleranceMsKey = "auto_sync_tolerance_ms"
+    private const val smartSubtitlesKey = "smart_subtitles_enabled"
 
     private var installed = false
 
@@ -30,6 +31,8 @@ internal object AutoSyncPreferencesIos {
                     forKey = ProfileScopedKey.of(syncToleranceMsKey),
                 )
             },
+            loadSmartSubtitles = { loadBoolean(smartSubtitlesKey) },
+            saveSmartSubtitles = { enabled -> saveBoolean(smartSubtitlesKey, enabled) },
         )
     }
 
