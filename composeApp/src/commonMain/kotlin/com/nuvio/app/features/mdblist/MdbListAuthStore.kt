@@ -43,6 +43,14 @@ class MdbListAuthStore(
         stored.deviceCode.takeIf { currentScope == scope }
     }
 
+    /** Reads [profileId]'s sign-in again, after it was put back from the backend. */
+    fun reload(profileId: Int) = synchronized(lock) {
+        if (currentScope.profileId != profileId) return@synchronized
+        stored = load(profileId)
+        currentScope = MdbListAuthScope(profileId, currentScope.generation + 1)
+        publish()
+    }
+
     fun selectProfile(profileId: Int) = synchronized(lock) {
         if (currentScope.profileId == profileId) return@synchronized
         val value = load(profileId)

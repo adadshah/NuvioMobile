@@ -88,6 +88,7 @@ object ProfileSettingsSync {
         if (observeJob?.isActive == true) return
         ensureRepositoriesLoaded()
         ProviderCredentialSync.startObserving()
+        TrackingCredentialBackup.startObserving()
         MediaServerSync.startObserving()
         observeLocalChangesAndPush()
     }
@@ -97,6 +98,7 @@ object ProfileSettingsSync {
         observeJob = null
         skipNextPushSignature = null
         ProviderCredentialSync.clearAccountState()
+        TrackingCredentialBackup.clearAccountState()
         MediaServerSync.clearAccountState()
     }
 

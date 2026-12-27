@@ -230,6 +230,9 @@ object TraktAuthRepository : TrackingAuthProvider {
 
     fun onDisconnectRequested(profileId: Int = currentProfileId) {
         ensureLoaded(profileId)
+        com.nuvio.app.core.sync.TrackingCredentialBackup.forget(
+            com.nuvio.app.core.sync.TrackingCredentialBackup.TRAKT, profileId,
+        )
         scope.launch {
             disconnect(profileId)
         }
@@ -454,6 +457,11 @@ object TraktAuthRepository : TrackingAuthProvider {
     }
 
     private fun invalidateCredentials(profileId: Int) {
+        com.nuvio.app.core.sync.TrackingCredentialBackup.onRejected(
+            com.nuvio.app.core.sync.TrackingCredentialBackup.TRAKT,
+            profileId,
+            TraktAuthStorage.loadPayload(profileId)?.trim(),
+        )
         authState = TraktAuthState()
         persist(profileId)
         publish(

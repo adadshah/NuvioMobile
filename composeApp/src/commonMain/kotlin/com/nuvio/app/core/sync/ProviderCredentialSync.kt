@@ -89,6 +89,8 @@ object ProviderCredentialSync {
 
     suspend fun syncFromRemote(profileId: Int): Boolean = syncMutex.withLock {
         ensureRepositoriesLoaded()
+        // Trakt, Simkl and MDBList sign-ins the phone lost come back from the backend.
+        runCatching { TrackingCredentialBackup.restoreIfMissing(profileId) }
         val credentialScope = currentScope(profileId) ?: return@withLock false
         try {
             val localSnapshot = currentSnapshot(profileId)

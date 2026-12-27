@@ -91,6 +91,9 @@ class MdbListAccountController(
 
     suspend fun disconnect(scope: MdbListAuthScope = store.scope()) = actions.withLock {
         store.checkScope(scope)
+        com.nuvio.app.core.sync.TrackingCredentialBackup.forget(
+            com.nuvio.app.core.sync.TrackingCredentialBackup.MDBLIST, scope.profileId,
+        )
         stopPolling()
         mutableStatus.value = MdbListAccountStatus(scope, isBusy = true)
         val disconnectedScope = scope.copy(generation = scope.generation + 1)

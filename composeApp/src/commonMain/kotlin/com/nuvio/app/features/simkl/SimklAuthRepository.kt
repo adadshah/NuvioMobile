@@ -162,6 +162,7 @@ object SimklAuthRepository : TrackingAuthProvider {
 
     fun onDisconnectRequested() {
         ensureLoaded()
+        com.nuvio.app.core.sync.TrackingCredentialBackup.forget(com.nuvio.app.core.sync.TrackingCredentialBackup.SIMKL)
         accessToken = null
         SimklAuthStorage.saveAccessToken(null)
         clearPendingAuthorization()
@@ -339,6 +340,12 @@ object SimklAuthRepository : TrackingAuthProvider {
     }
 
     private fun invalidateCredentials(error: SimklAuthError) {
+        val backup = com.nuvio.app.core.sync.TrackingCredentialBackup
+        backup.onRejected(
+            backup.SIMKL,
+            com.nuvio.app.features.profiles.ProfileRepository.activeProfileId,
+            backup.localPayload(com.nuvio.app.features.profiles.ProfileRepository.activeProfileId, backup.SIMKL),
+        )
         accessToken = null
         SimklAuthStorage.saveAccessToken(null)
         clearPendingAuthorization()
