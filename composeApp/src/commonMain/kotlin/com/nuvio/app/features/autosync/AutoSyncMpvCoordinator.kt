@@ -129,6 +129,8 @@ internal class AutoSyncMpvCoordinator(
         }
 
         job = scope.launch {
+            var outcome: AutoSyncAnalysisOutcome? = null
+            var synced = false
             try {
                 if (bodyDeferred != null) {
                     val body = try {
@@ -141,7 +143,6 @@ internal class AutoSyncMpvCoordinator(
                     bodyDeferred.complete(body)
                     if (token == operationToken) SmartSyncStatus.set(this@AutoSyncMpvCoordinator, SmartSyncStage.MATCHING)
                 }
-                var outcome: AutoSyncAnalysisOutcome? = null
                 suspend fun search(searchScope: AutoSyncCandidateScope) =
                     AutomaticSubtitleSync.findTimelineRetime(
                         sourceKey = sourceUrl,
@@ -169,7 +170,7 @@ internal class AutoSyncMpvCoordinator(
                 if (token != operationToken) return@launch
                 if (resolved == null) {
                     // Only a confirmed no-fit is worth telling; anything else stays silent.
-                    if (outcome == AutoSyncAnalysisOutcome.NO_FIT) {
+                    if (!smart && outcome == AutoSyncAnalysisOutcome.NO_FIT) {
                         showFailure(token, Res.string.autosync_toast_no_fit)
                     }
                     return@launch
@@ -189,12 +190,17 @@ internal class AutoSyncMpvCoordinator(
                 base.setSubtitleDelayMs(0)
                 appliedListener?.invoke(chosenUrl, 0)
                 AutoSyncSyncedSubtitle.mark(chosenUrl)
+                synced = true
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
                 // Technical failures stay silent: the original subtitle keeps its timing.
             } finally {
-                if (token == operationToken) endSmartNote()
+                if (token == operationToken) {
+                    endSmartNote()
+                    // Smart subtitles says why it could not sync, and what to do.
+                    if (smart && !synced) SmartSyncStatus.fail(this@AutoSyncMpvCoordinator, outcome)
+                }
             }
         }
     }

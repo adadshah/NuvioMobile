@@ -4,4 +4,8 @@
     <string name="autosync_label_synced">Auto synced</string>
     <string name="smart_sync_note_loading">Subtitles are getting ready, please wait</string>
     <string name="smart_sync_note_matching">Matching the subtitles to this video, please wait</string>
+    <string name="smart_sync_fail_nothing_to_compare">Can&apos;t sync: this source has nothing to compare with. Try another source</string>
+    <string name="smart_sync_fail_other_version">Can&apos;t sync: this subtitle is for another version. Pick another subtitle</string>
+    <string name="smart_sync_fail_not_loaded">Can&apos;t sync: this subtitle didn&apos;t load. Pick another subtitle</string>
+    <string name="smart_sync_fail_unsure">Can&apos;t sync this subtitle. Try another subtitle or source</string>
 </resources>

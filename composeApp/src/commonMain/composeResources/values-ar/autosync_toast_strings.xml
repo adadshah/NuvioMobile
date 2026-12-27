@@ -3,4 +3,8 @@
     <string name="autosync_label_synced">تمت المزامنة تلقائيًا</string>
     <string name="smart_sync_note_loading">الترجمة قيد التجهيز، يرجى الانتظار</string>
     <string name="smart_sync_note_matching">جارٍ مطابقة الترجمة مع هذا الفيديو، يرجى الانتظار</string>
+    <string name="smart_sync_fail_nothing_to_compare">تعذّرت المزامنة: هذا المصدر لا يحوي ما يُقارن به. جرّب مصدراً آخر</string>
+    <string name="smart_sync_fail_other_version">تعذّرت المزامنة: هذه الترجمة لنسخة أخرى. اختر ترجمة أخرى</string>
+    <string name="smart_sync_fail_not_loaded">تعذّرت المزامنة: لم يتم تحميل الترجمة. اختر ترجمة أخرى</string>
+    <string name="smart_sync_fail_unsure">تعذّرت مزامنة هذه الترجمة. جرّب ترجمة أو مصدراً آخر</string>
 </resources>

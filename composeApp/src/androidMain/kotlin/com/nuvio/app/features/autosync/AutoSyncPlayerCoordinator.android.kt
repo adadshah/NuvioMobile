@@ -166,8 +166,9 @@ internal class AutoSyncPlayerCoordinator(
         }
 
         job = scope.launch {
+            var outcome: AutoSyncAnalysisOutcome? = null
+            var synced = false
             try {
-                var outcome: AutoSyncAnalysisOutcome? = null
                 suspend fun search(searchScope: AutoSyncCandidateScope) =
                     AutomaticSubtitleSync.findTimelineRetime(
                         sourceKey = sourceUrl,
@@ -194,7 +195,7 @@ internal class AutoSyncPlayerCoordinator(
                 if (token != operationToken) return@launch
                 if (resolved == null) {
                     restoreOriginalIfRelevant()
-                    showNoFit(token, outcome)
+                    if (!smart) showNoFit(token, outcome)
                     return@launch
                 }
 
@@ -231,13 +232,18 @@ internal class AutoSyncPlayerCoordinator(
                 onSubtitleDelayChanged(0)
                 appliedListener?.invoke(chosenUrl, 0)
                 AutoSyncSyncedSubtitle.mark(chosenUrl)
+                synced = true
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
                 if (token != operationToken) return@launch
                 restoreOriginalIfRelevant()
             } finally {
-                if (token == operationToken) SmartSyncStatus.clear(this@AutoSyncPlayerCoordinator)
+                if (token == operationToken) {
+                    SmartSyncStatus.clear(this@AutoSyncPlayerCoordinator)
+                    // Smart subtitles says why it could not sync, and what to do.
+                    if (smart && !synced) SmartSyncStatus.fail(this@AutoSyncPlayerCoordinator, outcome)
+                }
             }
         }
     }
@@ -269,12 +275,14 @@ internal class AutoSyncPlayerCoordinator(
     ) {
         attach(url)
         EmbeddedSubtitleTimelineLoader.prefetch(scope, sourceUrl, sourceHeaders)
+        val smart = SmartSyncStatus.isEnabled()
         fun isAss(candidateUrl: String) =
             PlayerSubtitleUtils.mimeTypeFromUrl(candidateUrl) == MimeTypes.TEXT_SSA
 
         job = scope.launch {
+            var outcome: AutoSyncAnalysisOutcome? = null
+            var synced = false
             try {
-                var outcome: AutoSyncAnalysisOutcome? = null
                 var searchScope = candidateScope
                 suspend fun search(ass: Boolean): AutoSyncResolvedTimeline? {
                     val pool = { candidates.filter { isAss(it.url) == ass } }
@@ -311,7 +319,7 @@ internal class AutoSyncPlayerCoordinator(
                 currentCoroutineContext().ensureActive()
                 if (token != operationToken) return@launch
                 if (resolved == null) {
-                    showNoFit(token, outcome)
+                    if (!smart) showNoFit(token, outcome)
                     return@launch
                 }
 
@@ -327,6 +335,7 @@ internal class AutoSyncPlayerCoordinator(
                     onSubtitleDelayChanged(0)
                     appliedListener?.invoke(chosenUrl, 0)
                     AutoSyncSyncedSubtitle.mark(chosenUrl)
+                    synced = true
                     return@launch
                 }
                 val tolerance = AutoSyncPreferencesRepository.syncToleranceMs.value
@@ -355,10 +364,15 @@ internal class AutoSyncPlayerCoordinator(
                 onSubtitleDelayChanged(0)
                 appliedListener?.invoke(chosenUrl, 0)
                 AutoSyncSyncedSubtitle.mark(chosenUrl)
+                synced = true
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
                 // Technical failures stay silent: libass keeps showing the original subtitle.
+            } finally {
+                if (smart && token == operationToken && !synced) {
+                    SmartSyncStatus.fail(this@AutoSyncPlayerCoordinator, outcome)
+                }
             }
         }
     }
