@@ -2,6 +2,7 @@ package com.nuvio.app.core.sync
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.isAnonymous
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.features.mdblist.MdbListTracker
 import com.nuvio.app.features.mdblist.PlatformMdbListAuthPersistence
