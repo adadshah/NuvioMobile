@@ -86,4 +86,4 @@ internal fun SmartSyncStatusNote(
     }
 }
 
-private val FAILURE_NOTE_TIME = 7.seconds
+private val FAILURE_NOTE_TIME = 5.seconds
