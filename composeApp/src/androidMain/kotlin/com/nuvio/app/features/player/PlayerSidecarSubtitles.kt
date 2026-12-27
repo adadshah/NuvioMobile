@@ -2,6 +2,7 @@
 
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.autosync.SmartSyncStatus
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -205,7 +206,8 @@ internal class SidecarSubtitleController(
                 activeSidecarGeneration == currentGeneration &&
                 view.getTag(R.id.player_view_sidecar_generation_tag) == currentGeneration
             ) {
-                view.setCues(presentCues(active))
+                // Smart subtitles keeps the lines off screen until they are synced.
+                view.setCues(presentCues(if (SmartSyncStatus.hidesLines) emptyList() else active))
             }
         }
     }

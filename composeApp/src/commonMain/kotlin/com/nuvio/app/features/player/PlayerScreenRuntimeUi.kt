@@ -655,6 +655,10 @@ private fun BoxScope.RenderPlaybackOverlays(
                 args.onBack()
             },
         )
+        SmartSyncStatusNote(
+            subtitleStyle = subtitleStyle,
+            modifier = Modifier.fillMaxSize(),
+        )
         StillWatchingPrompt(
             countdownSec = stillWatchingCountdown,
             nextEpisode = nextEpisodeInfo,

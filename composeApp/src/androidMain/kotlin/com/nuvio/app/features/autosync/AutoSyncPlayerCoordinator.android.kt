@@ -63,6 +63,7 @@ internal class AutoSyncPlayerCoordinator(
         job = null
         selectedBodyJob?.cancel()
         selectedBodyJob = null
+        SmartSyncStatus.clear(this)
     }
 
     fun dispose() {
@@ -139,6 +140,10 @@ internal class AutoSyncPlayerCoordinator(
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
+        // Smart subtitles, as on Hisense: a quiet note while it works; the sidecar keeps the
+        // subtitle's lines off screen for as long as the note shows.
+        val smart = SmartSyncStatus.isEnabled()
+        if (smart) SmartSyncStatus.set(this, SmartSyncStage.LOADING)
 
         selectedBodyJob = scope.launch {
             val body = try {
@@ -149,6 +154,9 @@ internal class AutoSyncPlayerCoordinator(
                 null
             }
             bodyDeferred.complete(body)
+            if (smart && token == operationToken) {
+                SmartSyncStatus.set(this@AutoSyncPlayerCoordinator, SmartSyncStage.MATCHING)
+            }
         }.also { download ->
             download.invokeOnCompletion { bodyDeferred.complete(null) }
         }
@@ -228,6 +236,8 @@ internal class AutoSyncPlayerCoordinator(
             } catch (_: Exception) {
                 if (token != operationToken) return@launch
                 restoreOriginalIfRelevant()
+            } finally {
+                if (token == operationToken) SmartSyncStatus.clear(this@AutoSyncPlayerCoordinator)
             }
         }
     }

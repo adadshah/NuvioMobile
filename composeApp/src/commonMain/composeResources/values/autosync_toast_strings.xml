@@ -2,4 +2,6 @@
 <resources>
     <string name="autosync_toast_no_fit">Sync failed: these subtitles don’t match this version of the video.</string>
     <string name="autosync_label_synced">Auto synced</string>
+    <string name="smart_sync_note_loading">Subtitles are getting ready, please wait</string>
+    <string name="smart_sync_note_matching">Matching the subtitles to this video, please wait</string>
 </resources>

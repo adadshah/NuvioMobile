@@ -2,6 +2,7 @@ package com.nuvio.app.features.autosync
 
 import com.nuvio.app.features.player.PlayerEngineController
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -12,6 +13,9 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.autosync_toast_no_fit
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+
+/** Smart subtitles hides lines while syncing by delaying them ten hours, out of any video's reach. */
+private const val SMART_HIDE_DELAY_MS = 36_000_000
 
 /** File name prefix of the retimed subtitle copies that mpv players load. */
 internal const val LIBMPV_AUTOSYNC_FILE_PREFIX = "autosync_"
@@ -46,6 +50,8 @@ internal class AutoSyncMpvCoordinator(
     private var operationToken = 0L
     private var candidates: List<AutoSyncSubtitleCandidate> = emptyList()
     private var appliedListener: ((subtitleUrl: String, delayMs: Int) -> Unit)? = null
+    /** The controller whose subtitle lines Smart subtitles is hiding while it syncs. */
+    private var hidingBase: PlayerEngineController? = null
 
     /**
      * [replaceExternalSubtitle] loads a local file in place of the external track that was loaded
@@ -69,6 +75,14 @@ internal class AutoSyncMpvCoordinator(
         operationToken++
         job?.cancel()
         job = null
+        endSmartNote()
+    }
+
+    /** Shows the subtitle's lines again and takes the Smart subtitles note away. */
+    private fun endSmartNote() {
+        hidingBase?.setSubtitleDelayMs(0)
+        hidingBase = null
+        SmartSyncStatus.clear(this)
     }
 
     fun dispose() {
@@ -104,8 +118,29 @@ internal class AutoSyncMpvCoordinator(
             ?.takeIf { it.isNotBlank() } ?: getPreferredLanguage()
         EmbeddedSubtitleTimelineLoader.prefetch(scope, sourceUrl, sourceHeaders)
 
+        // Smart subtitles, as on Hisense: a quiet note while it works, and the subtitle's lines
+        // pushed far out of reach (mpv's sub-delay) so a mistimed line never shows meanwhile.
+        val smart = SmartSyncStatus.isEnabled()
+        val bodyDeferred = if (smart) CompletableDeferred<String?>() else null
+        if (smart) {
+            SmartSyncStatus.set(this, SmartSyncStage.LOADING)
+            base.setSubtitleDelayMs(SMART_HIDE_DELAY_MS)
+            hidingBase = base
+        }
+
         job = scope.launch {
             try {
+                if (bodyDeferred != null) {
+                    val body = try {
+                        AutomaticSubtitleSync.downloadSubtitleBody(url, subtitleHeaders, subtitleLanguage)
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        null
+                    }
+                    bodyDeferred.complete(body)
+                    if (token == operationToken) SmartSyncStatus.set(this@AutoSyncMpvCoordinator, SmartSyncStage.MATCHING)
+                }
                 var outcome: AutoSyncAnalysisOutcome? = null
                 suspend fun search(searchScope: AutoSyncCandidateScope) =
                     AutomaticSubtitleSync.findTimelineRetime(
@@ -113,6 +148,7 @@ internal class AutoSyncMpvCoordinator(
                         sourceHeaders = sourceHeaders,
                         selectedSubtitleUrl = url,
                         selectedSubtitleHeaders = subtitleHeaders,
+                        selectedSubtitleBodyDeferred = bodyDeferred,
                         preferredLanguage = subtitleLanguage,
                         alternativeSubtitles = searchScope.alternativeCandidates(candidates),
                         alternativeSubtitlesProvider = if (searchScope.usesAlternativeProvider) {
@@ -157,6 +193,8 @@ internal class AutoSyncMpvCoordinator(
                 throw cancel
             } catch (_: Exception) {
                 // Technical failures stay silent: the original subtitle keeps its timing.
+            } finally {
+                if (token == operationToken) endSmartNote()
             }
         }
     }
