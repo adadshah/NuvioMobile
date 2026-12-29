@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -257,6 +258,13 @@ private fun SimklProviderCard(
     onInfoRequested: () -> Unit,
     modifier: Modifier,
 ) {
+    // Moseyo: a sign-in restored from the backend has no username saved yet; ask Simkl for it
+    // so the card says "Connected as <name>" instead of "Simkl user".
+    LaunchedEffect(uiState.mode, uiState.username) {
+        if (uiState.mode == SimklConnectionMode.CONNECTED && uiState.username.isNullOrBlank()) {
+            runCatching { SimklAuthRepository.refreshUserSettings() }
+        }
+    }
     TrackingProviderCard(
         brand = TrackingBrand.SIMKL,
         mode = uiState.mode.toTrackingConnectionCardMode(),
