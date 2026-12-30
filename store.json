@@ -20,6 +20,16 @@
       "category": "entertainment",
       "versions": [
         {
+          "version": "1.1.0-beta.35",
+          "buildVersion": "200",
+          "date": "2026-12-30T05:06:28Z",
+          "localizedDescription": "Unsigned full build for AltStore/SideStore, built from e26583e0b03368b2b7cadcff16a024f02b4e8329.",
+          "downloadURL": "https://github.com/adadshah/NuvioMobile/releases/download/sideload-1.1.0-beta.35-34/nuvio-1.1.0-beta.35-full-release.ipa",
+          "size": 71210883,
+          "sha256": "38278e63e3065b8b2c19c59810c781e95981e3ef2c9ce089eebef1286a3c6ec2",
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "1.1.0-beta.33",
           "buildVersion": "198",
           "date": "2026-12-28T01:46:56Z",
