@@ -42,6 +42,14 @@ object TraktAuthRepository : TrackingAuthProvider {
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
+
+    // Token requests leave out empty fields: Moseyo's Trakt app is PKCE-only (no client secret
+    // issued), and sending "client_secret": null made Trakt refuse every 24-hour renewal.
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    private val requestJson = Json {
+        encodeDefaults = true
+        explicitNulls = false
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val refreshMutex = Mutex()
 
@@ -297,7 +305,7 @@ object TraktAuthRepository : TrackingAuthProvider {
     }
 
     private suspend fun exchangeAuthorizationCode(code: String, profileId: Int = currentProfileId) {
-        val body = json.encodeToString(
+        val body = requestJson.encodeToString(
             TraktAuthorizationCodeRequest(
                 code = code,
                 clientId = TraktConfig.CLIENT_ID,
@@ -360,7 +368,7 @@ object TraktAuthRepository : TrackingAuthProvider {
 
         val token = authState.accessToken?.takeIf { it.isNotBlank() }
         if (!token.isNullOrBlank() && hasRequiredCredentials()) {
-            val body = json.encodeToString(
+            val body = requestJson.encodeToString(
                 TraktRevokeRequest(
                     token = token,
                     clientId = TraktConfig.CLIENT_ID,
@@ -397,7 +405,7 @@ object TraktAuthRepository : TrackingAuthProvider {
             return@withLock true
         }
 
-        val body = json.encodeToString(
+        val body = requestJson.encodeToString(
             TraktRefreshTokenRequest(
                 refreshToken = refreshToken,
                 clientId = TraktConfig.CLIENT_ID,
