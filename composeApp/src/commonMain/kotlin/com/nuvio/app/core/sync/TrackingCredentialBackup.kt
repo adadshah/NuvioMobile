@@ -3,6 +3,7 @@ package com.nuvio.app.core.sync
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.isAnonymous
+import com.nuvio.app.core.diagnostics.MoseyoRemoteLog
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.features.mdblist.MdbListTracker
 import com.nuvio.app.features.mdblist.PlatformMdbListAuthPersistence
@@ -24,6 +25,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
@@ -59,6 +61,9 @@ object TrackingCredentialBackup {
     private var observeJob: Job? = null
     private var restoring = false
 
+    /** Sign-ins already put back once after a rejection this run, per "profile:provider:hash". */
+    private val retried = mutableSetOf<String>()
+
     @OptIn(FlowPreview::class)
     fun startObserving() {
         if (observeJob?.isActive == true) return
@@ -76,11 +81,15 @@ object TrackingCredentialBackup {
     fun clearAccountState() {
         observeJob?.cancel()
         observeJob = null
-        synchronized(lock) { known.clear() }
+        synchronized(lock) {
+            known.clear()
+            retried.clear()
+        }
     }
 
     /** The viewer disconnected [provider]: the backend copy goes too. */
     fun forget(provider: String, profileId: Int = ProfileRepository.activeProfileId) {
+        MoseyoRemoteLog.info("tracking", "$provider: disconnected by the viewer (profile $profileId), backup removed")
         synchronized(lock) { known.remove(key(profileId, provider)) }
         scope.launch {
             runCatching { deleteRemote(profileId, provider) }
@@ -89,27 +98,69 @@ object TrackingCredentialBackup {
     }
 
     /**
-     * The provider rejected the sign-in held as [deadPayload]. If that is the backend copy too,
-     * remove it so it is not put back again.
+     * The provider rejected the sign-in held as [deadPayload]. The backend copy is never deleted
+     * straight away (a single bad answer, or another device that already renewed the sign-in,
+     * used to wipe it for good):
+     * - backend holds a different (newer) sign-in -> put that one back;
+     * - backend holds the same one and it was not retried yet this run -> put it back once;
+     * - it was already retried and rejected again -> it is really dead: remove the backup.
      */
     fun onRejected(provider: String, profileId: Int, deadPayload: String?) {
+        MoseyoRemoteLog.warn(
+            "tracking",
+            "$provider: rejected by the provider (profile $profileId, had sign-in=${deadPayload != null})",
+        )
         if (deadPayload == null) return
-        val matches = synchronized(lock) { known[key(profileId, provider)] == deadPayload }
-        if (matches) forget(provider, profileId)
+        scope.launch {
+            // Let the provider finish clearing its own copy first.
+            delay(3_000)
+            val remote = runCatching { pullRows(profileId) }.getOrNull()
+                ?.firstOrNull { it.provider == provider }?.payload
+            if (remote == null) {
+                MoseyoRemoteLog.warn("tracking", "$provider: no backup on the server to put back")
+                return@launch
+            }
+            val retryKey = "${key(profileId, provider)}:${remote.hashCode()}"
+            val firstRetry = synchronized(lock) { retried.add(retryKey) }
+            if (remote != deadPayload || firstRetry) {
+                if (ProfileRepository.activeProfileId != profileId) return@launch
+                if (localPayload(profileId, provider) != null) return@launch
+                restoring = true
+                val ok = try { restore(profileId, provider, remote) } finally { restoring = false }
+                synchronized(lock) { known[key(profileId, provider)] = remote }
+                MoseyoRemoteLog.info(
+                    "tracking",
+                    "$provider: put back from the server after rejection " +
+                        "(newer=${remote != deadPayload}, ok=$ok)",
+                )
+            } else {
+                MoseyoRemoteLog.warn("tracking", "$provider: rejected again after putting it back; backup removed")
+                forgetQuietly(provider, profileId)
+            }
+        }
     }
+
+    private fun forgetQuietly(provider: String, profileId: Int) {
+        synchronized(lock) { known.remove(key(profileId, provider)) }
+        scope.launch { runCatching { deleteRemote(profileId, provider) } }
+    }
+
+    private suspend fun pullRows(profileId: Int): List<TrackingCredentialRow> =
+        SupabaseProvider.client.postgrest
+            .rpc("sync_pull_tracking_credentials", buildJsonObject { put("p_profile_id", profileId) })
+            .decodeList<TrackingCredentialRow>()
 
     /** Puts back any sign-in the phone lost but the backend still has. Returns true if any was. */
     suspend fun restoreIfMissing(profileId: Int): Boolean {
         if (AuthRepository.state.value.isAnonymous) return false
         if (ProfileRepository.activeProfileId != profileId) return false
         val rows = try {
-            SupabaseProvider.client.postgrest
-                .rpc("sync_pull_tracking_credentials", buildJsonObject { put("p_profile_id", profileId) })
-                .decodeList<TrackingCredentialRow>()
+            pullRows(profileId)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Throwable) {
             log.w { "Could not read tracking sign-in backups: ${error.message}" }
+            MoseyoRemoteLog.warn("tracking", "could not read backups: ${error.message?.take(200)}")
             return false
         }
         if (ProfileRepository.activeProfileId != profileId) return false
@@ -121,6 +172,7 @@ object TrackingCredentialBackup {
                 if (localPayload(profileId, row.provider) != null) continue
                 if (restore(profileId, row.provider, row.payload)) {
                     log.i { "Restored ${row.provider} sign-in for profile $profileId from the backend" }
+                    MoseyoRemoteLog.info("tracking", "${row.provider}: restored from the server (profile $profileId)")
                     restored = true
                 }
             }
@@ -146,10 +198,12 @@ object TrackingCredentialBackup {
                     },
                 )
                 synchronized(lock) { known[k] = payload }
+                MoseyoRemoteLog.info("tracking", "$provider: sign-in saved to the server (profile $profileId)")
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Throwable) {
                 log.w { "Could not save $provider sign-in backup: ${error.message}" }
+                MoseyoRemoteLog.warn("tracking", "$provider: could not save backup: ${error.message?.take(200)}")
             }
         }
     }
