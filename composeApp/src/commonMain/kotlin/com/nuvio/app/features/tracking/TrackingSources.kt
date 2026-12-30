@@ -42,6 +42,8 @@ fun effectiveWatchProgressSource(
     requestedSource: WatchProgressSource,
     isProviderAuthenticated: (TrackingProviderId) -> Boolean,
 ): WatchProgressSource {
+    // Moseyo: Continue Watching always from Moseyo Sync (see MOSEYO_CONTINUE_WATCHING_FROM_SYNC_ONLY).
+    if (com.nuvio.app.features.trakt.MOSEYO_CONTINUE_WATCHING_FROM_SYNC_ONLY) return WatchProgressSource.NUVIO_SYNC
     val providerId = requestedSource.providerId ?: return WatchProgressSource.NUVIO_SYNC
     return requestedSource.takeIf { isProviderAuthenticated(providerId) }
         ?: WatchProgressSource.NUVIO_SYNC

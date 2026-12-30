@@ -241,7 +241,10 @@ private fun TrackingDataSources(
     } else {
         null
     }
-    val progressFallback = if (effectiveProgressSource != settingsUiState.watchProgressSource) {
+    val progressFallback = if (
+        !com.nuvio.app.features.trakt.MOSEYO_CONTINUE_WATCHING_FROM_SYNC_ONLY &&
+        effectiveProgressSource != settingsUiState.watchProgressSource
+    ) {
         stringResource(
             Res.string.settings_tracking_source_fallback,
             watchProgressSourceLabel(settingsUiState.watchProgressSource),
@@ -557,12 +560,15 @@ private fun watchProgressSourceOptions(
 ): List<TrackingPickerOption<WatchProgressSource>> {
     val traktAvailable = isTrackingBrandAvailable(TrackingBrand.TRAKT, traktConnected, simklConnected)
     val simklAvailable = isTrackingBrandAvailable(TrackingBrand.SIMKL, traktConnected, simklConnected)
+    val moseyoSync = TrackingPickerOption(
+        value = WatchProgressSource.NUVIO_SYNC,
+        title = stringResource(Res.string.trakt_watch_progress_source_nuvio),
+        description = stringResource(Res.string.settings_tracking_nuvio_progress_description),
+    )
+    // Moseyo: Continue Watching is always Moseyo Sync, the same list on every device.
+    if (com.nuvio.app.features.trakt.MOSEYO_CONTINUE_WATCHING_FROM_SYNC_ONLY) return listOf(moseyoSync)
     return listOf(
-        TrackingPickerOption(
-            value = WatchProgressSource.NUVIO_SYNC,
-            title = stringResource(Res.string.trakt_watch_progress_source_nuvio),
-            description = stringResource(Res.string.settings_tracking_nuvio_progress_description),
-        ),
+        moseyoSync,
         TrackingPickerOption(
             value = WatchProgressSource.TRAKT,
             title = stringResource(Res.string.trakt_watch_progress_source_trakt),

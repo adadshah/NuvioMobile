@@ -204,10 +204,15 @@ fun normalizeTraktContinueWatchingDaysCap(days: Int): Int =
         days.coerceIn(TRAKT_MIN_CONTINUE_WATCHING_DAYS_CAP, TRAKT_MAX_CONTINUE_WATCHING_DAYS_CAP)
     }
 
+// Moseyo: Continue Watching always comes from Moseyo Sync, the same on every device (phone,
+// TV, web). Trakt / Simkl / MDBList still receive scrobbles and watched history, but never
+// decide the Continue Watching list, so a lost tracker sign-in can't change it.
+const val MOSEYO_CONTINUE_WATCHING_FROM_SYNC_ONLY = true
+
 fun shouldUseTraktProgress(
     isAuthenticated: Boolean,
     source: WatchProgressSource,
-): Boolean = isAuthenticated && source == WatchProgressSource.TRAKT
+): Boolean = !MOSEYO_CONTINUE_WATCHING_FROM_SYNC_ONLY && isAuthenticated && source == WatchProgressSource.TRAKT
 
 fun effectiveWatchProgressSource(
     isTraktAuthenticated: Boolean,
