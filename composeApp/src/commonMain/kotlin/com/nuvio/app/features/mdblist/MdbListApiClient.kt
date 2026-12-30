@@ -70,6 +70,7 @@ class MdbListApiClient(
             )
             if (response.status == 401) {
                 if (attempt == 1) {
+                    com.nuvio.app.core.diagnostics.MoseyoRemoteLog.warn("tracking", "mdblist: 401 twice on $path, signed out")
                     store.clearAuth(scope, MdbListAuthError.AUTHORIZATION_REVOKED, authorization.tokens.accessToken)
                     throw MdbListAuthException(MdbListAuthError.AUTHORIZATION_REVOKED)
                 }

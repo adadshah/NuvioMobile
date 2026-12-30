@@ -428,12 +428,18 @@ object TraktAuthRepository : TrackingAuthProvider {
         when (traktTokenRefreshResponseAction(response.status)) {
             TraktTokenRefreshResponseAction.INVALIDATE -> {
                 log.w { "Trakt rejected the refresh token with HTTP 400; clearing local credentials" }
+                com.nuvio.app.core.diagnostics.MoseyoRemoteLog.warn(
+                    "tracking",
+                    "trakt: renewal refused HTTP ${response.status} (client secret in build=${TraktConfig.CLIENT_SECRET.isNotBlank()}) " +
+                        response.body.take(160),
+                )
                 invalidateCredentials(profileId)
                 return@withLock false
             }
 
             TraktTokenRefreshResponseAction.TRANSIENT_FAILURE -> {
                 log.w { "Trakt token refresh failed with HTTP ${response.status}" }
+                com.nuvio.app.core.diagnostics.MoseyoRemoteLog.warn("tracking", "trakt: renewal failed HTTP ${response.status}")
                 return@withLock false
             }
 

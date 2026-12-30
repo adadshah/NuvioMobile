@@ -114,6 +114,9 @@ class MdbListAuthRepository(
         )
         if (response.status !in 200..299) {
             if (response.errorCode() in setOf("invalid_grant", "invalid_token")) {
+                com.nuvio.app.core.diagnostics.MoseyoRemoteLog.warn(
+                    "tracking", "mdblist: renewal refused HTTP ${response.status} ${response.errorCode()}",
+                )
                 store.clearAuth(scope, MdbListAuthError.AUTHORIZATION_REVOKED, current.tokens.accessToken)
                 throw MdbListAuthException(MdbListAuthError.AUTHORIZATION_REVOKED)
             }

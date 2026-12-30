@@ -151,6 +151,7 @@ object AuthRepository {
     }
 
     suspend fun signOut(): Result<Unit> {
+        com.nuvio.app.core.diagnostics.MoseyoRemoteLog.info("account", "signed out of Moseyo by the viewer")
         _error.value = null
         val anonymousRead = runCatching { AuthStorage.loadAnonymousUserId() }
         val wasAnonymous = anonymousRead.getOrNull() != null
@@ -246,6 +247,7 @@ object AuthRepository {
     }
 
     private suspend fun resetAfterLostSession() {
+        com.nuvio.app.core.diagnostics.MoseyoRemoteLog.warn("account", "Moseyo session lost: local data wiped, sign-in needed")
         val notice = runCatching { getString(Res.string.auth_notice_signed_out) }.getOrNull()
         AuthStorage.clearAnonymousUserId()
         validatedRemoteUserId = null

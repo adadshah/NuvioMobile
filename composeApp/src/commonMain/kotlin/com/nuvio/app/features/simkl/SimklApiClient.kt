@@ -146,7 +146,12 @@ internal class SimklApiClient(
                     return@withLock response.toApiResponse(isSoftSuccess = true)
                 }
                 SimklResponseAction.REAUTHENTICATE -> {
-                    if (request.requiresAuthentication) onUnauthorized()
+                    if (request.requiresAuthentication) {
+                        com.nuvio.app.core.diagnostics.MoseyoRemoteLog.warn(
+                            "tracking", "simkl: 401 on ${request.method} ${request.path} ${response.body.take(160)}",
+                        )
+                        onUnauthorized()
+                    }
                     throw response.toApiException(json)
                 }
                 SimklResponseAction.FAIL -> throw response.toApiException(json)
