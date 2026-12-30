@@ -485,10 +485,12 @@ internal fun PlayerScreenRuntime.persistPlaybackProgressTick() {
     val now = WatchProgressClock.nowEpochMs()
     if (now - lastProgressPersistEpochMs < PlaybackProgressPersistIntervalMs) return
     lastProgressPersistEpochMs = now
+    // Moseyo: sent to Moseyo Sync too (was local only until pause/exit), so other devices see
+    // the position within seconds and a killed app doesn't lose it.
     WatchProgressRepository.upsertPlaybackProgress(
         session = playbackSession,
         snapshot = playbackSnapshot,
-        syncRemote = false,
+        syncRemote = true,
     )
 }
 

@@ -32,9 +32,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val FOREGROUND_PULL_DELAY_MS = 2500L
-private const val FOREGROUND_ACTIVITY_PULL_MIN_INTERVAL_MS = 2 * 60_000L
+// Moseyo: check Moseyo Sync quickly when the app comes back (20 s apart at most).
+private const val FOREGROUND_ACTIVITY_PULL_MIN_INTERVAL_MS = 20_000L
 private const val FULL_PULL_MIN_INTERVAL_MS = 10_000L
-private const val PERIODIC_NUVIO_SYNC_PULL_INTERVAL_MS = 15 * 60_000L
+// Moseyo: and every 2 minutes while open, so plays on other devices show up fast.
+private const val PERIODIC_NUVIO_SYNC_PULL_INTERVAL_MS = 2 * 60_000L
 
 internal enum class ProfileSyncStep {
     Addons,
